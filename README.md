@@ -9,8 +9,11 @@
 ## Fonctionnalités
 
 - **Analyse de CV** (PDF / DOCX) — extraction des contacts, sections, skills, estimation de l'expérience et de la séniorité.
+- **CV persistant** — le CV inservé est enregistré dans l'état du projet et réutilisé par toutes les vues (analyse, recherche, chatbot) jusqu'à éjection. Il ne sort de la machine que vers l'endpoint IA configuré.
 - **Scoring ATS** déterministe pour 8 systèmes : Workday, Greenhouse, Lever, iCIMS, SuccessFactors, SmartRecruiters, BambooHR, Taleo. Score agrégé + points faibles + recommandations actionnables.
 - **Détection AI-slop** — lexique EN/FR (buzzwords, pléonasmes, formules creuses) avec sévérités et suggestions de réécriture.
+- **Sources d'offres configurables** — flux RSS/Atom, API JSON publiques (RemoteOK, Remotive) et **API officielle France Travail** (OAuth2, compte gratuit sur francetravail.io). Elles sont interrogées en parallèle à chaque recherche, dédoublonnées, et une source morte n'interrompt pas le run. L'API n'est pas appelable côté renderer. Les sites protégés (Indeed, LinkedIn, APEC, WTTJ) ne sont pas scrapés — coller des offres reste la voie principale.
+- **Filtre géographique** — pays / région optionnel appliqué **avant** le scoring : en mode total, aucune candidature n'est envoyée hors de la zone demandée.
 - **Matching d'offres sensible à la séniorité** — un CV junior n'est **jamais** marqué éligible à l'auto-candidature sur une offre senior/lead, quel que soit le mode.
 - **3 modes de recherche** :
   - `basic` — recommandations uniquement, aucune candidature.
@@ -79,7 +82,7 @@ Le client parle directement au format OpenAI Chat Completions via `fetch`, sans 
 ```
 src/
 ├─ shared/          Types domaine + contrat IPC (source unique de vérité)
-│  ├─ types.ts         CV, ATS, slop, offres, matching, search run, profil, chat
+│  ├─ types.ts           CV, ATS, slop, offres, matching, search run, sources, profil, chat
 │  ├─ ipc.ts           Canaux IPC + interface GoToWorkApi
 │  └─ manualPostings.ts Parseur d'offres collées (partagé main/renderer)
 ├─ main/            Process principal (Node)
@@ -96,7 +99,7 @@ src/
 │  └─ search/
 │     ├─ matcher.ts    Matching CV/offres + gating séniorité
 │     ├─ runManager.ts Machine à états des runs (basic/hybrid/total)
-│     └─ sources.ts    JobSource, Manual/RSS sources
+│     └─ sources.ts    JobSource : manuelle (collée), RSS/Atom, API JSON, France Travail
 ├─ preload/index.ts   Bridge contextBridge → window.gotowork
 └─ renderer/          UI React (thème sombre/cyan, sans AI-slop)
    ├─ App.tsx          Shell + navigation 4 vues
@@ -110,7 +113,7 @@ src/
 
 ## Tests
 
-La logique métier (ATS, slop, matching, provider, run manager, parseur d'offres) est couverte par des tests unitaires Node purs — sans Electron ni réseau :
+La logique métier (ATS, slop, matching, provider, run manager, sources RSS/JSON/France Travail, filtre géographique, CV persistant, parseur d'offres collées) est couverte par des tests unitaires Node purs — sans Electron ni réseau. 87 tests, sans appel réseau : les flux sont simulés par un serveur HTTP local ou un `fetch` bouchonné.
 
 ```bash
 npm test

@@ -16,6 +16,7 @@
     "build:renderer": "vite build",
     "build:preload": "tsc -p tsconfig.preload.json",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.preload.json",
+    "pretest": "node scripts/clean-test-build.mjs",
     "test": "tsc -p tsconfig.test.json && node --test \"dist/test/test/*.test.js\"",
     "icons": "node scripts/generate-icons.mjs",
     "dist": "npm run build && electron-builder",
