@@ -102,6 +102,32 @@ pub struct LocalAiProvider {
     fetch: std::sync::Arc<dyn Fetch>,
 }
 
+/// Turn a transport failure into a sentence the user can act on. The technical
+/// detail (URL, status) stays visible; only the wording is ours.
+fn french_failure(raw: &str) -> String {
+    let low = raw.to_lowercase();
+    let cause = if low.contains("connection refused") {
+        "connexion refusée par le serveur"
+    } else if low.contains("sending request") {
+        // reqwest writes "error sending request for url (…)" when nothing answers.
+        "impossible d'atteindre le serveur"
+    } else if low.contains("dns") || low.contains("resolve") || low.contains("getaddrinfo") {
+        "nom de domaine introuvable"
+    } else if low.contains("timed out") || low.contains("timeout") {
+        "délai dépassé"
+    } else if low.contains("ssl") || low.contains("certificate") {
+        "certificat TLS refusé"
+    } else if low.contains("connection") || low.contains("connect") {
+        "impossible de se connecter"
+    } else {
+        return raw.to_string();
+    };
+    match regex::Regex::new(r"url[^(]*\(?([^)\s]+)").unwrap().captures(raw) {
+        Some(cap) => format!("{cause} ({})", cap.get(1).unwrap().as_str()),
+        None => cause.to_string(),
+    }
+}
+
 impl LocalAiProvider {
     pub fn new(config: ProviderConfig, fetch: std::sync::Arc<dyn Fetch>) -> Self {
         Self { config, fetch }
@@ -133,8 +159,7 @@ impl LocalAiProvider {
         h
     }
 
-    /// Probe reachability and list the models the provider serves.
-    pub async fn health(&self) -> ProviderHealth {
+        pub async fn health(&self) -> ProviderHealth {
         let started = std::time::Instant::now();
         let url = format!("{}/models", self.resolve_endpoint());
         match self.fetch.request(&url, "GET", &self.headers(), None).await {
@@ -168,7 +193,7 @@ impl LocalAiProvider {
                 provider_id: self.config.id.clone(),
                 reachable: false,
                 models: None,
-                error: Some(e),
+                error: Some(french_failure(&e)),
                 latency_ms: Some(started.elapsed().as_millis() as u64),
             },
         }
@@ -430,6 +455,22 @@ mod tests {
         let h = p.health().await;
         assert!(!h.reachable);
         assert!(h.error.is_some());
+    }
+
+    /// The user reads a French cause, not a reqwest dump; the URL stays visible.
+    #[test]
+    fn transport_failures_are_said_in_french() {
+        assert_eq!(
+            french_failure("error sending request for url (http://127.0.0.1:11434/v1/models)"),
+            "impossible d'atteindre le serveur (http://127.0.0.1:11434/v1/models)"
+        );
+        assert_eq!(
+            french_failure("connection refused on port 11434"),
+            "connexion refusée par le serveur"
+        );
+        assert_eq!(french_failure("the request timed out"), "délai dépassé");
+        // An unknown failure keeps the original text: nothing is invented.
+        assert_eq!(french_failure("proxy authentication required"), "proxy authentication required");
     }
 
     /// The request payload carries the model and the messages, as the TS version.

@@ -12,12 +12,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// ------------------------------------------------------------------ */
-///  AI providers                                                       */
-/// ------------------------------------------------------------------ */
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(export)]
 pub enum ProviderKind {
     Ollama,
     Lmstudio,
@@ -28,6 +26,7 @@ pub enum ProviderKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct ProviderConfig {
     pub id: String,
     pub kind: ProviderKind,
@@ -44,6 +43,7 @@ pub struct ProviderConfig {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct ProviderHealth {
     pub provider_id: String,
     pub reachable: bool,
@@ -57,6 +57,7 @@ pub struct ProviderHealth {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum ChatRole {
     System,
     User,
@@ -64,17 +65,16 @@ pub enum ChatRole {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct ChatMessage {
     pub role: ChatRole,
     pub content: String,
 }
 
-/// ------------------------------------------------------------------ */
-///  CV analysis                                                        */
-/// ------------------------------------------------------------------ */
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum SeniorityBand {
     Junior,
     Mid,
@@ -104,6 +104,7 @@ impl SeniorityBand {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct ContactInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
@@ -120,6 +121,7 @@ pub struct ContactInfo {
 /// Structured data extracted from a raw CV document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct ParsedCV {
     pub source_file: String,
     pub raw_text: String,
@@ -135,6 +137,7 @@ pub struct ParsedCV {
 
 /// A category of key skills as read by the AI (e.g. "Frontend", "IA", "Intérêts").
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct CvSkillGroup {
     pub cat: String,
     pub items: Vec<String>,
@@ -143,6 +146,7 @@ pub struct CvSkillGroup {
 /// AI-driven read of the CV (recruiter's perspective), produced by the local provider.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct CvAiReport {
     /// Overall recruiter assessment, 1–2 sentences.
     pub verdict: String,
@@ -161,6 +165,7 @@ pub struct CvAiReport {
 /// but the call failed). The host returns `null` when no provider is configured,
 /// which the UI reads as "show nothing" — the same contract as the TS version.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct CvAiOutcome {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -172,6 +177,7 @@ pub struct CvAiOutcome {
 /// One highlighted issue in the CV text, anchored to exact offsets in `raw_text`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct CvHighlight {
     pub start: usize,
     pub end: usize,
@@ -182,12 +188,14 @@ pub struct CvHighlight {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum CvSeverity {
     Critical,
     Improvement,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct CvHighlightOutcome {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -196,12 +204,10 @@ pub struct CvHighlightOutcome {
     pub error: Option<String>,
 }
 
-/// ------------------------------------------------------------------ */
-///  ATS & slop (deterministic, no AI)                                  */
-/// ------------------------------------------------------------------ */
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(export)]
 pub enum AtsSystemName {
     Workday,
     Greenhouse,
@@ -237,6 +243,7 @@ impl AtsSystemName {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct AtsCheck {
     pub id: String,
     pub label: String,
@@ -247,6 +254,7 @@ pub struct AtsCheck {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct AtsSystemReport {
     pub system: AtsSystemName,
     pub popularity: String,
@@ -256,6 +264,7 @@ pub struct AtsSystemReport {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct AtsReport {
     pub cv_file: String,
     pub aggregate_score: f64,
@@ -266,6 +275,7 @@ pub struct AtsReport {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum SlopSeverity {
     High,
     Medium,
@@ -274,6 +284,7 @@ pub enum SlopSeverity {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum SlopCategory {
     Overclaim,
     Cliche,
@@ -284,6 +295,7 @@ pub enum SlopCategory {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct SlopFinding {
     pub id: String,
     pub category: SlopCategory,
@@ -295,6 +307,7 @@ pub struct SlopFinding {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum SlopVerdict {
     Clean,
     Mild,
@@ -303,6 +316,7 @@ pub enum SlopVerdict {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct SlopReport {
     pub cv_file: String,
     pub slop_score: f64,
@@ -311,12 +325,10 @@ pub struct SlopReport {
     pub summary: String,
 }
 
-/// ------------------------------------------------------------------ */
-///  Job search & matching                                              */
-/// ------------------------------------------------------------------ */
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct JobPosting {
     pub id: String,
     pub title: String,
@@ -337,6 +349,7 @@ pub struct JobPosting {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct MatchScore {
     pub job_id: String,
     /// Overall 0..1 fit between the CV and this posting.
@@ -352,6 +365,7 @@ pub struct MatchScore {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum SearchMode {
     /// Recommendations only, never applies.
     Basic,
@@ -374,6 +388,7 @@ impl SearchMode {
 /// Feed format of a job source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(export)]
 pub enum JobSourceKind {
     /// Classic RSS/Atom XML.
     Rss,
@@ -384,7 +399,9 @@ pub enum JobSourceKind {
 }
 
 /// A configured job source persisted for the whole project.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(default, rename_all = "camelCase")]
+#[ts(export)]
 pub struct JobSourceConfig {
     pub id: String,
     pub label: String,
@@ -403,6 +420,7 @@ pub struct JobSourceConfig {
 /// Geographic filter applied to the fetched postings (case-insensitive substring),
 /// before scoring, so auto-apply never targets a job outside the area.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct LocationFilter {
     /// e.g. "France", "Germany", "USA".
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -414,6 +432,7 @@ pub struct LocationFilter {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
+#[ts(export)]
 pub enum RunStatus {
     Idle,
     Searching,
@@ -424,8 +443,23 @@ pub enum RunStatus {
     Error,
 }
 
+impl RunStatus {
+    /// The French label the interface and the journal show. One wording for all.
+    pub fn label_fr(self) -> &'static str {
+        match self {
+            RunStatus::Idle => "prêt",
+            RunStatus::Searching => "recherche",
+            RunStatus::AwaitingApproval => "validation demandée",
+            RunStatus::Applying => "envoi",
+            RunStatus::Done => "terminé",
+            RunStatus::Error => "erreur",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum LogLevel {
     Info,
     Warn,
@@ -434,6 +468,7 @@ pub enum LogLevel {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct LogEntry {
     pub ts: u64,
     pub level: LogLevel,
@@ -442,6 +477,7 @@ pub struct LogEntry {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct PendingApproval {
     pub job_id: String,
     pub title: String,
@@ -450,6 +486,7 @@ pub struct PendingApproval {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct SearchRun {
     pub id: String,
     pub mode: SearchMode,
@@ -466,12 +503,10 @@ pub struct SearchRun {
     pub pending_approval: Option<PendingApproval>,
 }
 
-/// ------------------------------------------------------------------ */
-///  Application tracking & profile                                     */
-/// ------------------------------------------------------------------ */
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 pub enum ApplicationStatus {
     Draft,
     Submitted,
@@ -483,6 +518,7 @@ pub enum ApplicationStatus {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct Application {
     pub id: String,
     pub job_id: String,
@@ -498,6 +534,7 @@ pub struct Application {
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct UserProfile {
     pub full_name: String,
     pub email: String,
@@ -511,12 +548,10 @@ pub struct UserProfile {
     pub cover_letter: String,
 }
 
-/// ------------------------------------------------------------------ */
-///  Persisted state (the JSON file the user can inspect)               */
-/// ------------------------------------------------------------------ */
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct AppState {
     pub version: u32,
     pub providers: Vec<ProviderConfig>,
@@ -532,7 +567,7 @@ pub struct AppState {
 /// What the copilot knows about the current situation: injected into the system
 /// message so it can answer "how is my search going?" without inventing.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 #[ts(export)]
 pub struct ChatContext {
     pub user_name: Option<String>,
