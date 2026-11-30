@@ -15,14 +15,12 @@ async-trait = { workspace = true }
 tokio = { workspace = true }
 ts-rs = { workspace = true }
 reqwest = { workspace = true, optional = true }
-quick-xml = { workspace = true, optional = true }
 zip = { workspace = true, optional = true }
 pdf-extract = { workspace = true, optional = true }
 
 [features]
 default = ["net", "documents"]
 net = ["reqwest"]
-documents = ["quick-xml", "zip", "pdf-extract"]
 
 [dev-dependencies]
 tokio = { workspace = true }

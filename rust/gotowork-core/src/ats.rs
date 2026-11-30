@@ -194,7 +194,7 @@ fn build_recommendations(per_system: &[AtsSystemReport]) -> (Vec<String>, Vec<St
     let mut entries: Vec<(String, (String, f64))> = weak.into_iter().collect();
     // Worst first.
     entries.sort_by(|a, b| a.1.1.partial_cmp(&b.1.1).unwrap_or(std::cmp::Ordering::Equal));
-    let top_issues = entries.iter().map(|(id, (label, score))| format!("{label} ({:.0}%)", score * 100.0)).collect::<Vec<_>>();
+    let top_issues = entries.iter().map(|(_id, (label, score))| format!("{label} ({:.0}%)", score * 100.0)).collect::<Vec<_>>();
     let recommendations: Vec<String> = entries
         .iter()
         .map(|(id, _)| fix_advice(id))

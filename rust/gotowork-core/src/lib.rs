@@ -23,6 +23,7 @@ pub mod run_manager;
 pub mod store;
 pub mod ats;
 pub mod slop;
+pub mod cv;
 #[cfg(test)]
 pub mod test_util;
 pub mod sources;
