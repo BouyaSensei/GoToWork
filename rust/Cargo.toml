@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["gotowork-core", "gotowork-app"]
+
+[workspace.package]
+edition = "2021"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+async-trait = "0.1"
+tokio = { version = "1", features = ["full"] }
+ts-rs = "12"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+quick-xml = "0.31"
+zip = { version = "0.6", default-features = false, features = ["deflate"] }
+pdf-extract = "0.7"
+tauri = { version = "2", features = [] }
+tauri-build = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
