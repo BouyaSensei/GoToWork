@@ -18,17 +18,17 @@ use std::collections::HashSet;
 use regex::Regex;
 
 use crate::explain::explain_gate;
-use crate::types::{JobPosting, MatchScore, ParsedCv, SearchMode, SeniorityBand};
+use crate::types::{JobPosting, MatchScore, ParsedCV, SearchMode, SeniorityBand};
 
 /// Maximum band gap we will still auto-apply across. junior→senior (gap 2)
 /// appears in the results but is never eligible.
 pub const AUTO_APPLY_MAX_GAP: i32 = 1;
 
-pub fn match_jobs(cv: &ParsedCv, jobs: &[JobPosting], mode: SearchMode) -> Vec<MatchScore> {
+pub fn match_jobs(cv: &ParsedCV, jobs: &[JobPosting], mode: SearchMode) -> Vec<MatchScore> {
     jobs.iter().map(|job| score_one(cv, job, mode)).collect()
 }
 
-fn score_one(cv: &ParsedCv, job: &JobPosting, mode: SearchMode) -> MatchScore {
+fn score_one(cv: &ParsedCV, job: &JobPosting, mode: SearchMode) -> MatchScore {
     let cv_skills: HashSet<String> = cv.skills.iter().map(|s| s.to_lowercase()).collect();
     let job_skills = extract_job_skills(job);
 
@@ -167,11 +167,11 @@ fn round3(n: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::ParsedCv;
+    use crate::types::ParsedCV;
     use std::collections::HashMap;
 
-    fn junior_cv() -> ParsedCv {
-        ParsedCv {
+    fn junior_cv() -> ParsedCV {
+        ParsedCV {
             source_file: "cv.txt".into(),
             raw_text: "Junior developer, 1 year of experience.".into(),
             contact: Default::default(),

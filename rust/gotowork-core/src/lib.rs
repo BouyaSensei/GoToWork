@@ -20,6 +20,9 @@ pub mod manual;
 pub mod matcher;
 pub mod provider;
 pub mod run_manager;
+pub mod store;
+pub mod ats;
+pub mod slop;
 #[cfg(test)]
 pub mod test_util;
 pub mod sources;

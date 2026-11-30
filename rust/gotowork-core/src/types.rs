@@ -120,7 +120,7 @@ pub struct ContactInfo {
 /// Structured data extracted from a raw CV document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct ParsedCv {
+pub struct ParsedCV {
     pub source_file: String,
     pub raw_text: String,
     pub contact: ContactInfo,
@@ -526,6 +526,6 @@ pub struct AppState {
     pub application_history: Vec<Application>,
     /// The project CV, persisted once inserted — used by every view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cv: Option<ParsedCv>,
+    pub cv: Option<ParsedCV>,
     pub job_sources: Vec<JobSourceConfig>,
 }

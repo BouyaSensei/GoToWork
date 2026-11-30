@@ -1,0 +1,185 @@
+/// Persistent project state.
+///
+/// Provider configs, the profile, the saved job sources, the project CV and the
+/// application history live in one JSON file the user can open and back up. All
+/// writes go to a temp file then rename, so a crash mid-write cannot corrupt
+/// the state. The field names are the ones the Electron version wrote, so an
+/// existing `gotowork-state.json` is read as-is.
+use std::path::{Path, PathBuf};
+
+use crate::types::AppState;
+
+pub const STATE_FILE: &str = "gotowork-state.json";
+
+pub struct Store {
+    file_path: PathBuf,
+    cache: Option<AppState>,
+}
+
+impl Store {
+    pub fn new(user_data_dir: &Path) -> Self {
+        Self { file_path: user_data_dir.join(STATE_FILE), cache: None }
+    }
+
+    pub fn init(&mut self) -> Result<AppState, String> {
+        match std::fs::read_to_string(&self.file_path) {
+            Ok(raw) => {
+                let parsed: AppState = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+                let migrated = migrate(parsed);
+                self.cache = Some(migrated);
+            }
+            Err(_) => {
+                self.cache = Some(fresh());
+                self.persist()?;
+            }
+        }
+        Ok(self.cache.clone().unwrap())
+    }
+
+    pub fn get(&self) -> Result<AppState, String> {
+        self.cache.clone().ok_or_else(|| "Store not initialized — call init() first.".to_string())
+    }
+
+    pub fn update(&mut self, mutator: &dyn Fn(&mut AppState)) -> Result<AppState, String> {
+        let state = self.cache.as_mut().ok_or("Store not initialized — call init() first.")?;
+        mutator(state);
+        self.persist()?;
+        Ok(self.cache.clone().unwrap())
+    }
+
+    /// Write to a temp file, then rename.
+    fn persist(&self) -> Result<(), String> {
+        let cache = self.cache.as_ref().ok_or("Store not initialized")?;
+        let tmp = format!("{}.tmp", self.file_path.to_string_lossy());
+        let json = serde_json::to_string_pretty(cache).map_err(|e| e.to_string())?;
+        std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, &self.file_path).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+fn fresh() -> AppState {
+    AppState {
+        version: 1,
+        providers: Vec::new(),
+        active_provider_id: None,
+        profile: crate::types::UserProfile {
+            full_name: String::new(),
+            email: String::new(),
+            phone: String::new(),
+            linkedin_url: String::new(),
+            portfolio_url: Some(String::new()),
+            location: Some(String::new()),
+            cover_letter: String::new(),
+        },
+        application_history: Vec::new(),
+        cv: None,
+        job_sources: Vec::new(),
+    }
+}
+
+/// Forward-compatible migration hook: a state file from any earlier version is
+/// read into the current shape, filling in what is missing.
+fn migrate(s: AppState) -> AppState {
+    AppState {
+        version: 1,
+        providers: s.providers,
+        active_provider_id: s.active_provider_id,
+        profile: s.profile,
+        application_history: s.application_history,
+        cv: s.cv,
+        job_sources: s.job_sources,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp_dir() -> PathBuf {
+        let d = std::env::temp_dir().join(format!("gotowork-store-{:x}", unique_seed()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn unique_seed() -> u128 {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let _ = nanos;
+        N.fetch_add(1, Ordering::Relaxed) as u128
+    }
+
+    /// A fresh store creates the file with version 1 and empty lists.
+    #[test]
+    fn a_fresh_store_writes_version_1() {
+        let dir = tmp_dir();
+        let mut store = Store::new(&dir);
+        let state = store.init().unwrap();
+        assert_eq!(state.version, 1);
+        assert!(state.providers.is_empty());
+        assert!(state.cv.is_none());
+        assert!(std::fs::exists(dir.join(STATE_FILE)).unwrap());
+    }
+
+    /// An update lands on disk and is readable by a second instance (an app
+    /// restart sees the same state).
+    #[test]
+    fn updates_are_persisted_and_reloaded() {
+        let dir = tmp_dir();
+        let mut a = Store::new(&dir);
+        a.init().unwrap();
+        a.update(&|s| s.profile.full_name = "Axel".into()).unwrap();
+
+        let mut b = Store::new(&dir);
+        let state = b.init().unwrap();
+        assert_eq!(state.profile.full_name, "Axel");
+    }
+
+    /// The CV is part of the state, so the project CV survives a restart.
+    #[test]
+    fn the_project_cv_survives_a_restart() {
+        let dir = tmp_dir();
+        let mut a = Store::new(&dir);
+        a.init().unwrap();
+        let cv = crate::types::ParsedCV {
+            source_file: "cv.txt".into(),
+            raw_text: "Axel".into(),
+            contact: Default::default(),
+            sections: Default::default(),
+            seniority: crate::types::SeniorityBand::Mid,
+            estimated_years_of_experience: 5,
+            skills: vec!["react".into()],
+            title: None,
+        };
+        a.update(&|s| s.cv = Some(cv.clone())).unwrap();
+
+        let mut b = Store::new(&dir);
+        let state = b.init().unwrap();
+        assert_eq!(state.cv, Some(cv));
+    }
+
+    /// A state file written by the TypeScript version is read without migration
+    /// code — the JSON shape is the contract.
+    #[test]
+    fn reads_a_state_file_written_by_the_typescript_version() {
+        let dir = tmp_dir();
+        let raw = r#"{
+  "version": 1,
+  "providers": [{"id":"p1","kind":"ollama","label":"Ollama (local)","baseUrl":"http://127.0.0.1:11434/v1","model":"qwen3:4b","enabled":true}],
+  "activeProviderId": "p1",
+  "profile": {"fullName":"Axel","email":"a@b.c","phone":"","linkedinUrl":"","portfolioUrl":"","location":"","coverLetter":""},
+  "applicationHistory": [],
+  "jobSources": [{"id":"s1","label":"Flux","url":"https://example/feed.xml"}]
+}"#;
+        std::fs::write(dir.join(STATE_FILE), raw).unwrap();
+        let mut store = Store::new(&dir);
+        let state = store.init().unwrap();
+        assert_eq!(state.providers.len(), 1);
+        assert_eq!(state.providers[0].base_url, "http://127.0.0.1:11434/v1");
+        assert_eq!(state.job_sources[0].kind, None, "a source without a kind is a legacy RSS source");
+    }
+}
