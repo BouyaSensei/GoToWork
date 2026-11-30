@@ -184,8 +184,8 @@ export function mineSkills(fullText: string, skillsSection: string): string[] {
 /* --------------------------- seniority logic ----------------------- */
 
 export function estimateYears(text: string, experienceSection: string): number {
-  // Direct "X years of experience" statement wins.
-  const explicit = text.match(/(\d{1,2})\s*\+?\s*years?/i);
+  // Direct "X years of experience" statement wins — in English or French.
+  const explicit = text.match(/(\d{1,2})\s*\+?\s*(years?|ans)\b/i);
   if (explicit) return parseInt(explicit[1], 10);
 
   // Fallback heuristic: estimate from the number of role blocks in the

@@ -173,8 +173,8 @@ pub fn mine_skills(full_text: &str, skills_section: &str) -> Vec<String> {
 /* --------------------------- seniority logic ----------------------- */
 
 pub fn estimate_years(text: &str, experience_section: &str) -> u32 {
-    // A direct "X years of experience" statement wins.
-    if let Some(cap) = Regex::new(r"(?i)(\d{1,2})\s*\+?\s*years?").unwrap().captures(text) {
+    // A direct "X years of experience" statement wins — English or French.
+    if let Some(cap) = Regex::new(r"(?i)(\d{1,2})\s*\+?\s*(years?|ans)\b").unwrap().captures(text) {
         if let Some(n) = cap.get(1).and_then(|m| m.as_str().parse::<u32>().ok()) {
             return n;
         }
@@ -279,6 +279,9 @@ mod tests {
     #[test]
     fn explicit_years_win_over_the_block_heuristic() {
         assert_eq!(estimate_years("5 years of experience", ""), 5);
+        // A French CV is the normal case here: "5 ans d'expérience" must count.
+        assert_eq!(estimate_years("Développeur avec 5 ans d'expérience", ""), 5);
+        assert_eq!(estimate_years("2 ans + d'expérience", ""), 2);
         // Fallback: each blank-line-separated role block counts as ~2 years, so
         // two separators (three blocks) read as 4.
         assert_eq!(estimate_years("no statement", "role one\n\nrole two\n\nrole three"), 4);
