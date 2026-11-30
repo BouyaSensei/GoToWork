@@ -10,7 +10,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Application, ProviderConfig, UserProfile } from '../shared/types';
+import type { Application, ParsedCV, ProviderConfig, UserProfile } from '../shared/types';
 
 export interface AppState {
   version: 1;
@@ -19,6 +19,9 @@ export interface AppState {
   activeProviderId?: string;
   profile: UserProfile;
   applicationHistory: Application[];
+  /** The project CV, persisted once the user inserts it — used by every view
+   *  (search matching included) until explicitly ejected. */
+  cv?: ParsedCV;
 }
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -87,7 +90,8 @@ export class Store {
       providers: s.providers ?? [],
       activeProviderId: s.activeProviderId,
       profile: { ...DEFAULT_PROFILE, ...(s.profile ?? {}) },
-      applicationHistory: s.applicationHistory ?? []
+      applicationHistory: s.applicationHistory ?? [],
+      cv: s.cv
     };
   }
 }

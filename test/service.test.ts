@@ -85,3 +85,24 @@ test('probeModels reports unreachable for a dead endpoint', async () => {
   assert.equal(h.reachable, false);
   assert.ok(h.error);
 });
+
+/* --------------------------- project CV persistence ---------------- */
+
+test('saveCv/getCv/clearCv persist the CV for the whole project', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gotowork-test-'));
+  const cv = cvWith('Axel Pierre');
+
+  const a = new AppService({ userDataDir: dir });
+  await a.init();
+  assert.equal(a.getCv(), null);
+  await a.saveCv(cv);
+  assert.deepEqual(a.getCv(), cv);
+
+  // A brand-new service instance (app restart) sees the same CV.
+  const b = new AppService({ userDataDir: dir });
+  await b.init();
+  assert.deepEqual(b.getCv(), cv);
+
+  await b.clearCv();
+  assert.equal(b.getCv(), null);
+});

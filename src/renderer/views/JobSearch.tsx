@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { JobPosting, ParsedCV, SearchMode, SearchRun } from '@shared/types';
 import { parseManualPostings } from '@shared/manualPostings';
+
+function baseName(p: string): string {
+  return p.split(/[\\/]/).pop() ?? p;
+}
 
 const MODES: { id: SearchMode; label: string; desc: string }[] = [
   { id: 'basic', label: 'Basique', desc: 'Recommandations uniquement, aucune auto-candidature.' },
@@ -12,11 +16,16 @@ export default function JobSearch() {
   const [mode, setMode] = useState<SearchMode>('basic');
   const [query, setQuery] = useState('');
   const [blob, setBlob] = useState('');
-  const [cvPath, setCvPath] = useState<string | null>(null);
+  const [cv, setCv] = useState<ParsedCV | null>(null);
   const [run, setRun] = useState<SearchRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cvRef = useRef<ParsedCV | null>(null);
+
+  // The CV is project-wide: it is loaded once from the store on mount and
+  // reused by every search until explicitly ejected.
+  useEffect(() => {
+    void window.gotowork.getCv().then(setCv);
+  }, []);
 
   // Live status push from the main process.
   useEffect(() => {
@@ -29,16 +38,20 @@ export default function JobSearch() {
       title: 'Choisir votre CV',
       filters: [{ name: 'CV', extensions: ['pdf', 'docx', 'txt', 'md'] }]
     });
-    if (path) {
-      setCvPath(path);
-      const cv = await window.gotowork.parseCv({ filePath: path });
-      cvRef.current = cv;
-    }
+    if (!path) return;
+    const parsed = await window.gotowork.parseCv({ filePath: path });
+    await window.gotowork.saveCv({ cv: parsed }); // persist for the whole project
+    setCv(parsed);
+  }, []);
+
+  const ejectCv = useCallback(async () => {
+    await window.gotowork.clearCv();
+    setCv(null);
   }, []);
 
   const start = useCallback(async () => {
-    if (!cvRef.current) {
-      setError('Chargez d’abord votre CV.');
+    if (!cv) {
+      setError('Chargez d’abord votre CV (il sera conservé pour tout le projet).');
       return;
     }
     setBusy(true);
@@ -49,7 +62,7 @@ export default function JobSearch() {
         mode,
         query: query || 'recherche',
         postings,
-        cv: cvRef.current
+        cv
       });
       setRun(result);
     } catch (e) {
@@ -57,7 +70,7 @@ export default function JobSearch() {
     } finally {
       setBusy(false);
     }
-  }, [mode, query, blob]);
+  }, [cv, mode, query, blob]);
 
   return (
     <div>
@@ -67,6 +80,35 @@ export default function JobSearch() {
       </header>
 
       <div className="content">
+        {/* ------------------------------ project CV ------------------ */}
+        <div className="card">
+          <div className="row spread">
+            <div>
+              <div className="card-title">CV du projet</div>
+              {cv ? (
+                <div className="card-hint" style={{ marginBottom: 0 }}>
+                  <span className="mono">{baseName(cv.sourceFile)}</span>
+                  {' · '}
+                  {cv.title ?? 'Rôle non détecté'} · {cv.seniority}
+                  {' — '}conservé pour toutes les recherches, jusqu’à éjection.
+                </div>
+              ) : (
+                <div className="card-hint">Aucun CV enregistré. Il sera conservé pour tout le projet une fois inséré.</div>
+              )}
+            </div>
+            <div className="row">
+              <button className="btn" onClick={loadCv}>
+                {cv ? 'Remplacer' : 'Choisir un CV'}
+              </button>
+              {cv && (
+                <button className="btn" onClick={ejectCv}>
+                  Ejecter
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="card">
           <div className="card-title">Mode de recherche</div>
           <div className="card-hint">Choisissez jusqu’où l’outil va tout seul.</div>
@@ -82,12 +124,6 @@ export default function JobSearch() {
                 <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{m.desc}</div>
               </button>
             ))}
-          </div>
-
-          <label className="lbl">Votre CV</label>
-          <div className="row">
-            <button className="btn" onClick={loadCv}>Choisir un CV</button>
-            {cvPath && <span className="muted mono" style={{ fontSize: 12 }}>{cvPath.split(/[\\/]/).pop()}</span>}
           </div>
 
           <label className="lbl">Requête (poste, ville, mots-clés)</label>

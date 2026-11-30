@@ -27,6 +27,10 @@ export const IPC = {
   cvAiReview: 'cv:ai-review',
   cvAiHighlight: 'cv:ai-highlight',
   pickFile: 'dialog:pick-file',
+  // Project CV (persisted until ejected)
+  cvGet: 'cv:get',
+  cvSave: 'cv:save',
+  cvClear: 'cv:clear',
 
   // AI providers
   providerList: 'provider:list',
@@ -86,13 +90,17 @@ export interface ProfileSaveRequest {
   profile: UserProfile;
 }
 
+export interface SaveCvRequest {
+  cv: ParsedCV;
+}
+
 export interface SearchRunRequest {
   mode: SearchMode;
   query: string;
   /** Pre-parsed postings (from the manual source) if the user pasted them. */
   postings?: JobPosting[];
-  /** Parsed CV, so the main process can compute matches without re-reading disk. */
-  cv: ParsedCV;
+  /** Optional CV override; defaults to the persisted project CV. */
+  cv?: ParsedCV;
 }
 
 export interface ChatAskRequest {
@@ -125,6 +133,13 @@ export interface GoToWorkApi {
 
   getProfile(): Promise<UserProfile>;
   saveProfile(req: ProfileSaveRequest): Promise<void>;
+
+  /** The persisted project CV, or null until one is inserted. */
+  getCv(): Promise<ParsedCV | null>;
+  /** Persist a CV for the whole project (until ejected). */
+  saveCv(req: SaveCvRequest): Promise<void>;
+  /** Eject the project CV. */
+  clearCv(): Promise<void>;
 
   runSearch(req: SearchRunRequest): Promise<SearchRun>;
   onSearchStatus(cb: (run: SearchRun) => void): () => void;

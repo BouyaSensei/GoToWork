@@ -19,6 +19,7 @@ import type {
   ProfileSaveRequest,
   ProbeModelsRequest,
   ProviderHealthRequest,
+  SaveCvRequest,
   SearchRunRequest
 } from '../shared/ipc';
 
@@ -69,6 +70,9 @@ function registerIpc(): void {
   });
   ipcMain.handle(IPC.cvAiReview, (_e, req: AiReviewCvRequest) => service.aiReviewCv(req.cv));
   ipcMain.handle(IPC.cvAiHighlight, (_e, req: HighlightCvRequest) => service.highlightCv(req.cv));
+  ipcMain.handle(IPC.cvGet, () => service.getCv());
+  ipcMain.handle(IPC.cvSave, (_e, req: SaveCvRequest) => service.saveCv(req.cv));
+  ipcMain.handle(IPC.cvClear, () => service.clearCv());
 
   ipcMain.handle(IPC.providerList, () => service.listProviders());
   ipcMain.handle(IPC.providerSave, (_e, p) => service.saveProvider(p));

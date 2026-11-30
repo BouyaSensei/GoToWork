@@ -20,6 +20,9 @@ const IPC = {
   cvAiReview: 'cv:ai-review',
   cvAiHighlight: 'cv:ai-highlight',
   pickFile: 'dialog:pick-file',
+  cvGet: 'cv:get',
+  cvSave: 'cv:save',
+  cvClear: 'cv:clear',
 
   providerList: 'provider:list',
   providerSave: 'provider:save',
@@ -56,6 +59,10 @@ const api: GoToWorkApi = {
 
   getProfile: () => ipcRenderer.invoke(IPC.profileGet),
   saveProfile: (req) => ipcRenderer.invoke(IPC.profileSave, req),
+
+  getCv: () => ipcRenderer.invoke(IPC.cvGet),
+  saveCv: (req) => ipcRenderer.invoke(IPC.cvSave, req),
+  clearCv: () => ipcRenderer.invoke(IPC.cvClear),
 
   runSearch: (req) => ipcRenderer.invoke(IPC.searchRun, req),
   onSearchStatus: (cb) => {

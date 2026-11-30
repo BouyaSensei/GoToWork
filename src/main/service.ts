@@ -61,6 +61,27 @@ export class AppService {
     return parseCV(filePath);
   }
 
+  /* --------------------------- project CV (persisted) ---------------- */
+
+  /** The project CV, kept for the whole project until ejected. */
+  getCv(): ParsedCV | null {
+    return this.store.get().cv ?? null;
+  }
+
+  /** Persist a CV so every view (search matching included) reuses it. */
+  async saveCv(cv: ParsedCV): Promise<void> {
+    await this.store.update((s) => {
+      s.cv = cv;
+    });
+  }
+
+  /** Eject the project CV. */
+  async clearCv(): Promise<void> {
+    await this.store.update((s) => {
+      s.cv = undefined;
+    });
+  }
+
   /** AI read of the CV (recruiter's perspective) via the active provider.
    *  Returns null when no enabled provider is configured (the UI shows
    *  nothing), and { ok: false, error } when the model call fails — so real
@@ -176,9 +197,12 @@ export class AppService {
     mode: SearchMode;
     query: string;
     postings?: JobPosting[];
-    cv: ParsedCV;
+    /** Optional CV override; defaults to the persisted project CV. */
+    cv?: ParsedCV;
   }): Promise<SearchRun> {
     const jobs = req.postings ?? [];
+    const cv = req.cv ?? this.store.get().cv;
+    if (!cv) throw new Error("Aucun CV enregistré — chargez-en un dans « Analyse CV ».");
 
     // Holder so the approval callback can reference the manager before it is
     // assigned (breaks the circular closure).
@@ -193,7 +217,7 @@ export class AppService {
     ref.current = manager;
 
     // Compute matches with the full CV, then hand them to the manager.
-    const matches = matchJobs(req.cv, jobs, { mode: req.mode });
+    const matches = matchJobs(cv, jobs, { mode: req.mode });
     manager.setMatches(matches);
 
     this.activeRun = manager;
