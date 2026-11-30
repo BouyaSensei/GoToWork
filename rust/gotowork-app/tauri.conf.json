@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "GoToWork",
+  "version": "0.1.0",
+  "identifier": "dev.gotowork.app",
+  "build": {
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build --prefix ui",
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "GoToWork",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi", "nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}

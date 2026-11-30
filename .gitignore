@@ -23,3 +23,9 @@ Thumbs.db
 
 # Rust build output
 rust/target/
+
+# UI build output and dependencies
+rust/ui/dist/
+rust/ui/node_modules/
+# Tauri generated files
+rust/gotowork-app/gen/

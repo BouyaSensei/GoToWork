@@ -22,6 +22,8 @@ pdf-extract = { workspace = true, optional = true }
 default = ["net", "documents"]
 net = ["reqwest"]
 documents = ["zip", "pdf-extract"]
+# Shared stubs used by integration tests under `tests/`.
+test-util = []
 
 [dev-dependencies]
 tokio = { workspace = true }
