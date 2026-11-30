@@ -78,3 +78,12 @@ Un trait est déclaré fonctionnel **après l'avoir exécuté** : la commande es
 ## Ce que l'exécution a changé, pas seulement vérifié
 
 Cinq comportements ont été trouvés en exécutant l'application, pas en lisant le code : la gate d'approbation qui gelait le runtime, le filtre géographique qui ne gardait rien sur un flux réel, les années écrites en français non reconnues, le copilote qui ignorait l'historique des candidatures, et les chaînes d'état affichées en anglais. Les corrections sont dans l'historique Git ; elles sont listées trait par trait ci-dessus.
+
+## Passe de design (ajoutée après les 34 traits)
+
+- [x] Interface écrite de zéro : face Coconat (OFL) pour les titres, corps système, palette à une seule teinte (hue 158), échelle typographique et d'espacement, mouvement coupé par `prefers-reduced-motion`.
+- [x] Contrastes mesurés (ratio WCAG) en sombre et en clair, tous les couples de texte à 4,60 et au-delà ; l'indice de champ a fait bouger la palette.
+- [x] Persona joué dans l'application à 1180 × 820 et à 900 × 600 : 11 corrections (santé de l'IA à l'ouverture, état de thème réactif, colonnes imposées, media query, placeholders, squelette de recherche, états avec cause et action, langage des modes, champ de commande dans l'en-tête, rendu du gras du copilote, nom du CV lu depuis un PDF de design).
+- [x] Compétence `ui-from-zero` écrite (méthode + persona + script de contraste), deux invariants ajoutés à `spec-first-engineering`.
+- [ ] Frappe au clavier prouvée par l'automatisation (`Ctrl+K`, `Ctrl+Shift+T`, `Échap`) : refusée sur ce poste, donc non vérifiée.
+- [ ] `↑/↓` dans la liste des résultats (toujours manquant).
