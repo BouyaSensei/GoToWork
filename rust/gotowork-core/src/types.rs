@@ -573,5 +573,10 @@ pub struct ChatContext {
     pub user_name: Option<String>,
     pub cv_summary: Option<String>,
     pub search_status: Option<String>,
+    /// Applications recorded in the project, whatever the current run does. The
+    /// copilot needs this to answer "how many applications have I sent?" with
+    /// the same number the interface shows.
+    #[ts(optional)]
+    pub application_count: Option<u32>,
 }
 

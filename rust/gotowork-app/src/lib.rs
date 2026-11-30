@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_shell::ShellExt;
 use tokio::sync::oneshot;
 
 use gotowork_core::chatbot::{build_chat_context, Chatbot};
@@ -372,11 +371,14 @@ impl Service {
             slot.clone().unwrap()
         };
         let run = self.active_run.lock().unwrap().as_ref().map(|m| m.current());
-        let ctx = build_chat_context(
+        let mut ctx = build_chat_context(
             Some(self.get_profile().full_name.as_str()),
             self.get_cv().as_ref(),
             run.as_ref(),
         );
+        // The project's application history is in the store: the copilot answers
+        // with the same number the interface displays.
+        ctx.application_count = Some(self.store.lock().unwrap().get().map(|s| s.application_history.len() as u32).unwrap_or(0));
         bot.ask(&req.message, &ctx, self).await.map_err(|e| e.message)
     }
 
@@ -425,7 +427,7 @@ impl RunCallbacks for AppRunCb {
         // Opening the posting in the browser is best-effort; the record lands in
         // the project history either way.
         if job.url.starts_with("http") {
-            let _ = svc.app.shell().open(&job.url, None);
+            let _ = tauri_plugin_opener::open_url(&job.url, None::<&str>);
         }
         Ok(app)
     }
@@ -483,7 +485,7 @@ async fn cv_clear(svc: tauri::State<'_, Svc>) -> Result<(), String> {
 #[tauri::command]
 async fn pick_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
     // The file dialog is async; the answer is handed back through a channel.
-    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
     app.dialog()
         .file()
@@ -492,7 +494,7 @@ async fn pick_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
         .pick_file(move |path| {
             let _ = tx.send(path.map(|p| p.to_string()));
         });
-    Ok(rx.await.map_err(|e: tokio::sync::oneshot::error::RecvError| e.to_string())?)
+    rx.await.map_err(|e: tokio::sync::oneshot::error::RecvError| e.to_string())
 }
 
 #[tauri::command]
@@ -572,8 +574,8 @@ async fn applications_list(svc: tauri::State<'_, Svc>) -> Result<Vec<Application
 }
 
 #[tauri::command]
-async fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    app.shell().open(&url, None).map_err(|e| e.to_string())
+async fn open_external(_app: tauri::AppHandle, url: String) -> Result<(), String> {
+    tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -589,7 +591,7 @@ async fn chat_reset(svc: tauri::State<'_, Svc>) -> Result<(), String> {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();

@@ -48,6 +48,7 @@ export default function App() {
   const [location, setLocation] = useState<LocationFilter>({});
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState('');
 
   useEffect(() => {
     void api.cvGet().then(setCv);
@@ -126,12 +127,15 @@ export default function App() {
 
   async function sendChat(message: string) {
     if (!message.trim()) return;
+    setDraft('');
     const turn: ChatTurn = { role: 'user', content: message, ts: Date.now() };
     setChat((c) => [...c, turn]);
     const context: ChatContext = {
       userName: profile?.fullName ?? null,
       cvSummary: cv ? `${cv.title ?? 'Rôle'}, ${cv.seniority} (~${cv.estimatedYearsOfExperience} ans). Skills: ${cv.skills.slice(0, 10).join(', ')}.` : null,
       searchStatus: run ? `mode=${run.mode}, status=${run.status}, applications=${run.appliedJobIds.length}` : 'aucune recherche active'
+      // the application count is read from the project store by the app, which
+      // owns the state — the interface does not send its own copy
     };
     try {
       const reply = await api.chatAsk(message, context);
@@ -404,17 +408,24 @@ export default function App() {
           <textarea
             ref={chatInputRef}
             rows={3}
+            value={draft}
             placeholder="Posez une question sur votre recherche"
+            onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                const v = (e.target as HTMLTextAreaElement).value;
-                (e.target as HTMLTextAreaElement).value = '';
-                void sendChat(v);
+                void sendChat(draft);
               }
             }}
           />
           <div className="actions">
+            <button
+              className="primary"
+              disabled={!draft.trim()}
+              onClick={() => void sendChat(draft)}
+            >
+              Envoyer
+            </button>
             <button
               onClick={async () => {
                 await api.chatReset();

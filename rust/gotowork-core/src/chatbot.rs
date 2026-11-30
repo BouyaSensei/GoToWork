@@ -81,6 +81,9 @@ pub fn build_system_prompt(ctx: &ChatContext) -> String {
     if let Some(status) = ctx.search_status.as_deref().filter(|s| !s.is_empty()) {
         parts.push(format!("Current search status: {status}"));
     }
+    // The project's application history is the number the interface displays; the
+    // copilot must say the same number.
+    parts.push(format!("Candidatures enregistrées dans le projet : {}.", ctx.application_count.unwrap_or(0)));
     parts.join("\n")
 }
 
@@ -93,6 +96,9 @@ pub fn build_chat_context(user_name: Option<&str>, cv: Option<&ParsedCV>, active
             Some(run) => summarize_run(run),
             None => "no active run".to_string(),
         }),
+        // The caller (the app) knows the project's application history; this
+        // builder only sees the run, so it starts at zero and the app fills it.
+        application_count: None,
     }
 }
 
@@ -182,6 +188,22 @@ mod tests {
         assert_eq!(msgs.len(), 21);
         assert_eq!(msgs[0]["role"].as_str(), Some("system"));
         assert_eq!(msgs[20]["content"].as_str(), Some("q24"));
+    }
+
+    /// A question about the application count gets the number the interface
+    /// shows, even with no active run: the project history is in the context.
+    #[tokio::test]
+    async fn the_prompt_carries_the_application_count() {
+        let mut ctx = ChatContext::default();
+        ctx.application_count = Some(2);
+        ctx.search_status = Some("no active run".into());
+        let prompt = build_system_prompt(&ctx);
+        assert!(prompt.contains("Candidatures enregistrées dans le projet : 2."), "{prompt}");
+        let (bot, stub) = provider_with("ok");
+        bot.ask("combien de candidatures ?", &ctx, &VecLog::new()).await.unwrap();
+        let sent: serde_json::Value = serde_json::from_str(&stub.body_at(0)).unwrap();
+        let system = sent["messages"][0]["content"].as_str().unwrap();
+        assert!(system.contains("projet : 2"), "{system}");
     }
 
     /// Ported from `test/service.test.ts` (context test): the CV summary and the

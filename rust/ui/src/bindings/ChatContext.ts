@@ -4,4 +4,10 @@
  * What the copilot knows about the current situation: injected into the system
  * message so it can answer "how is my search going?" without inventing.
  */
-export type ChatContext = { userName: string | null, cvSummary: string | null, searchStatus: string | null, };
+export type ChatContext = { userName: string | null, cvSummary: string | null, searchStatus: string | null, 
+/**
+ * Applications recorded in the project, whatever the current run does. The
+ * copilot needs this to answer "how many applications have I sent?" with
+ * the same number the interface shows.
+ */
+applicationCount?: number, };

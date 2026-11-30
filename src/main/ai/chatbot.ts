@@ -21,6 +21,9 @@ export interface ChatContext {
   searchStatus?: string;
   /** The user's name, so the assistant can address them. */
   userName?: string;
+  /** Applications recorded in the project. The copilot must give the same
+   *  number the interface shows, even when no run is active. */
+  applicationCount?: number;
 }
 
 const MAX_TURNS = 20;
@@ -67,6 +70,7 @@ function buildSystemPrompt(ctx: ChatContext): string {
   if (ctx.userName) parts.push(`The user's name is ${ctx.userName}.`);
   if (ctx.cvSummary) parts.push(`CV summary: ${ctx.cvSummary}`);
   if (ctx.searchStatus) parts.push(`Current search status: ${ctx.searchStatus}`);
+  parts.push(`Candidatures enregistrées dans le projet : ${ctx.applicationCount ?? 0}.`);
 
   return parts.join('\n');
 }
