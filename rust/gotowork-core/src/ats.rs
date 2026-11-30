@@ -228,6 +228,7 @@ mod tests {
             source_file: "cv.txt".into(),
             raw_text: "Axel Pierre\naxel@example.com\n+33 6 12 34 56 78\nhttps://linkedin.com/in/axel\nParis, France\n\nSummary\nFrontend developer with 5 years of experience.\n\nExperience\nSenior Frontend Developer at Acme, 2021-2024. Built React apps.\n\nEducation\nMaster in Computer Science, 2020.\n\nSkills\nTypeScript, React, Node.js, GraphQL, Docker, AWS, PostgreSQL, CSS, HTML, Vite, Jest, Tailwind".into(),
             contact: ContactInfo {
+                name: None,
                 email: Some("axel@example.com".into()),
                 phone: Some("+33 6 12 34 56 78".into()),
                 linkedin: Some("https://linkedin.com/in/axel".into()),

@@ -106,10 +106,11 @@ pub fn build_chat_context(user_name: Option<&str>, cv: Option<&ParsedCV>, active
 pub fn summarize_cv(cv: &ParsedCV) -> String {
     let skills = cv.skills.iter().take(10).cloned().collect::<Vec<_>>().join(", ");
     format!(
-        "{}, {} (~{}y). Skills: {skills}.",
+        "{name} – {}, {} (~{}y). Skills: {skills}.",
         cv.title.as_deref().unwrap_or("Role"),
         cv.seniority.label_fr(),
-        cv.estimated_years_of_experience
+        cv.estimated_years_of_experience,
+        name = cv.contact.name.as_deref().unwrap_or("Personne non nommée"),
     )
 }
 
