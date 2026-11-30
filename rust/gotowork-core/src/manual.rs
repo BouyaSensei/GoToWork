@@ -102,7 +102,7 @@ fn re_junior() -> regex::Regex {
     regex::Regex::new(r"\b(junior|jun\.|entry[- ]level|intern|graduate|débutant|stagiaire)\b").unwrap()
 }
 
-fn iso_now() -> String {
+pub fn iso_now() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     // ISO-8601 UTC, the shape the TS version produced with toISOString().
