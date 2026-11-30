@@ -596,6 +596,12 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             app.manage(Service::new(handle));
+            // The user double-clicks the app and expects to see it. A window left
+            // minimized by the previous session must come back on screen.
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
