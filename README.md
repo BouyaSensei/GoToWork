@@ -1,132 +1,71 @@
 # GoToWork
 
-**Copilote desktop de recherche d'emploi.** Une application de bureau (Electron) qui analyse votre CV, le note contre les ATS populaires et niche, détecte le style « AI-slop », puis recherche des offres compatibles avec votre profil — en respectant strictement votre séniorité — et peut candidater automatiquement. Propulsé par une **IA locale** (Ollama, LM Studio, ou n'importe quel endpoint OpenAI-compatible).
+**Copilote desktop de recherche d'emploi.** Une application de bureau (Tauri 2, cœur en Rust) qui lit votre CV, le note contre les ATS populaires, détecte le style « AI-slop », recherche des offres compatibles avec votre profil — en respectant strictement votre séniorité — et peut candidater. Propulsé par une IA locale (Ollama, LM Studio, Strata, ou n'importe quel endpoint OpenAI-compatible).
 
-> Pas de navigateur. Un `.exe` Windows d'abord, Linux ensuite. Interface sobre, accents cyan, zéro décoration « AI-slop ».
+Un seul écran : CV du projet → recherche et candidatures → sources → historique des candidatures, avec le copilote en panneau et les réglages en tiroir. L'interface est en français.
 
 ---
 
 ## Fonctionnalités
 
-- **Analyse de CV** (PDF / DOCX) — extraction des contacts, sections, skills, estimation de l'expérience et de la séniorité.
-- **CV persistant** — le CV inservé est enregistré dans l'état du projet et réutilisé par toutes les vues (analyse, recherche, chatbot) jusqu'à éjection. Il ne sort de la machine que vers l'endpoint IA configuré.
-- **Scoring ATS** déterministe pour 8 systèmes : Workday, Greenhouse, Lever, iCIMS, SuccessFactors, SmartRecruiters, BambooHR, Taleo. Score agrégé + points faibles + recommandations actionnables.
-- **Détection AI-slop** — lexique EN/FR (buzzwords, pléonasmes, formules creuses) avec sévérités et suggestions de réécriture.
-- **Sources d'offres configurables** — flux RSS/Atom, API JSON publiques (RemoteOK, Remotive) et **API officielle France Travail** (OAuth2, compte gratuit sur francetravail.io). Elles sont interrogées en parallèle à chaque recherche, dédoublonnées, et une source morte n'interrompt pas le run. L'API n'est pas appelable côté renderer. Les sites protégés (Indeed, LinkedIn, APEC, WTTJ) ne sont pas scrapés — coller des offres reste la voie principale.
-- **Filtre géographique** — pays / région optionnel appliqué **avant** le scoring : en mode total, aucune candidature n'est envoyée hors de la zone demandée.
-- **Matching d'offres sensible à la séniorité** — un CV junior n'est **jamais** marqué éligible à l'auto-candidature sur une offre senior/lead, quel que soit le mode.
-- **3 modes de recherche** :
-  - `basic` — recommandations uniquement, aucune candidature.
-  - `hybrid` — s'arrête au lien de postuler et demande votre validation.
-  - `total` — enchaîne jusqu'à la candidature des offres éligibles.
-- **Chatbot local** — posez des questions sur vos résultats, l'avancée de la recherche, ou demandez conseil.
-- **Profil persistant** avec champs prédefinis (LinkedIn, téléphone, email, portfolio, lettre de motivation) pour compléter les formulaires à 100 %.
+- **Lecture et analyse de CV** (`.pdf` / `.docx` / `.txt` / `.md`) : contacts, sections, compétences, estimation de l'expérience et de la séniorité. Le parseur est déterministe — la porte de séniorité ne dépend pas de l'IA.
+- **CV persistant dans le projet** : il est enregistré dans l'état du projet et réutilisé (analyse, recherche, copilote). Il ne quitte la machine que vers l'endpoint IA configuré.
+- **Scoring ATS** pour 8 systèmes : Workday, Greenhouse, Lever, iCIMS, SuccessFactors, SmartRecruiters, BambooHR, Taleo. Note agrégée, points faibles, recommandations en français.
+- **Détection « AI-slop »** : lexique EN/FR avec sévérités et suggestions de réécriture.
+- **Surlignage IA du CV** : les passages signalés sont ancés dans le texte ; une ancre qui n'existe pas est jetée.
+- **Sources d'offres configurables** : flux RSS/Atom, API JSON, **API officielle France Travail** (OAuth2). Interrogées en parallèle, dédoublonnées par URL ; une source morte n'interrompt pas la course. Coller des offres reste la voie principale (pas de scraping Indeed/LinkedIn).
+- **Filtre géographique** (pays / région) appliqué **avant** le scoring : aucune candidature automatique hors de la zone.
+- **Matching sensible à la séniorité** : un CV junior n'est **jamais** éligible à l'auto-candidature sur une offre senior ou lead, quel que soit le mode. Les écarts sont expliqués en français.
+- **3 modes** : `basique` (recommandations seules), `hybride` (la course s'arrête et demande votre validation), `total` (candidature des offres éligibles).
+- **Copilote** : questions sur la recherche, l'avancée, les candidatures. Il reçoit le CV résumé, l'état de la course active et le nombre de candidatures du projet. L'historique est borné à 20 tours.
+- **Profil persistant** (nom, email, téléphone, LinkedIn, portfolio, lettre de motivation) et **historique des candidatures**.
 
-### Choix assumés
-- **Pas de scraping Indeed/LinkedIn** : sites protégés et contraires aux ToS. La source principale est la saisie manuelle (coller des offres), avec des sources RSS/API optionnelles.
-- **Moteurs déterministes d'abord** : ATS, slop et matching sont rule-based et testables sans IA ; l'IA enrichit ensuite (chatbot, scoring fin).
+## Organisation
 
----
+```
+rust/
+  gotowork-core/   # toute la logique métier, sans Tauri ni interface : testable par cargo test
+  gotowork-app/    # application Tauri 2 : service, commandes IPC, événements
+  ui/              # React (Vite), une seule surface de travail ; types générés par ts-rs
+specs/            # spec, plan, tâches, contrats (spec-kit)
+.specify/         # constitution et gabarits
+```
 
-## Stack
+- `gotowork-core` ne connaît ni Tauri, ni le réseau réel dans les tests : la logique passe par un trait `Fetch`, bouchonné par les tests.
+- Les types exportés (`bindings/`) sont la source du contrat côté interface : ils sont générés, copiés dans `ui/src/bindings`, et l'interface est compilée contre eux.
+- L'état est un fichier JSON que l'utilisateur peut ouvrir et sauvegarder : `%APPDATA%/dev.gotowork.app/gotowork-state.json` sous Windows. Les noms de champs restent ceux écrits par la version Electron, lue sans code de migration.
 
-| Couche | Technologie |
-| --- | --- |
-| Desktop | Electron 44 |
-| UI | React 18 + TypeScript |
-| Build renderer | Vite 6 |
-| Backend main | Node.js (CommonJS) |
-| IA locale | Client OpenAI-compatible via `fetch` (sans SDK) |
-| Parsing CV | `pdf-parse`, `mammoth` |
-| Packaging | electron-builder (NSIS / AppImage+deb) |
+## Construire et exécuter
 
----
-
-## Démarrage
-
-Prérequis : **Node.js ≥ 18** et, pour l'IA locale, un serveur (Ollama / LM Studio) en marche.
+Il faut : Rust (MSVC), Node, WebView2, et les chemins de Visual Studio Build Tools.
 
 ```bash
-npm install
-npm run dev        # lance le renderer (Vite) + Electron en mode développement
+source scripts/msvc-env.sh          # si MSVC n'est pas déjà dans l'environnement
+cd rust/ui && npm install && npm run build
+cd ../gotowork-app && ../ui/node_modules/.bin/tauri build
 ```
 
-### Scripts
-
-| Commande | Rôle |
-| --- | --- |
-| `npm run dev` | Dev : Vite + Electron ensemble |
-| `npm run typecheck` | Type-check des 3 contextes (renderer, main, preload) |
-| `npm test` | Compile puis exécute la suite de tests unitaires |
-| `npm run build` | Build production (main + renderer + preload) |
-| `npm run dist:win` | Installeur Windows (NSIS) dans `release/` |
-| `npm run dist:linux` | AppImage + deb Linux dans `release/` |
-| `npm run icons` | Régénère les icônes de marque (`build/icon.png`, `.ico`) |
-
----
-
-## Configuration de l'IA locale
-
-Dans la vue **Réglages**, ajoutez un provider :
-
-- **Ollama** → base URL `http://127.0.0.1:11434/v1`
-- **LM Studio** → base URL `http://localhost:1234/v1`
-- **OpenAI-compatible** → n'importe quel endpoint exposant `/chat/completions`
-
-Le client parle directement au format OpenAI Chat Completions via `fetch`, sans dépendance à un SDK : les trois sont interchangeables. Testez la connexion avec « Tester la connexion » avant d'enregistrer.
-
----
-
-## Architecture
-
-```
-src/
-├─ shared/          Types domaine + contrat IPC (source unique de vérité)
-│  ├─ types.ts           CV, ATS, slop, offres, matching, search run, sources, profil, chat
-│  ├─ ipc.ts           Canaux IPC + interface GoToWorkApi
-│  └─ manualPostings.ts Parseur d'offres collées (partagé main/renderer)
-├─ main/            Process principal (Node)
-│  ├─ index.ts         Entrée Electron : fenêtre, handlers IPC, dialogues
-│  ├─ service.ts       AppService : orchestration store + provider + chatbot + runs
-│  ├─ store.ts         Persistance JSON dans userData
-│  ├─ ai/
-│  │  ├─ provider.ts   LocalAIProvider (OpenAI-compatible) + ProviderError
-│  │  └─ chatbot.ts    Chatbot contextuel, historique borné
-│  ├─ cv/
-│  │  ├─ parser.ts     Parseur PDF/DOCX heuristique
-│  │  ├─ ats.ts        Moteur ATS (8 systèmes, checks pondérés)
-│  │  └─ slop.ts       Détecteur AI-slop EN/FR
-│  └─ search/
-│     ├─ matcher.ts    Matching CV/offres + gating séniorité
-│     ├─ runManager.ts Machine à états des runs (basic/hybrid/total)
-│     └─ sources.ts    JobSource : manuelle (collée), RSS/Atom, API JSON, France Travail
-├─ preload/index.ts   Bridge contextBridge → window.gotowork
-└─ renderer/          UI React (thème sombre/cyan, sans AI-slop)
-   ├─ App.tsx          Shell + navigation 4 vues
-   └─ views/           CvAnalysis, JobSearch, ChatbotView, Settings
-```
-
-### Garde-fou séniorité
-`SENIORITY_ORDER = { junior: 0, mid: 1, senior: 2, lead: 3 }` et `AUTO_APPLY_MAX_GAP = 1`. Le matching ne marque une offre **éligible à l'auto-candidature** que si l'écart de séniorité est ≤ 1 **et** selon le mode. C'est verrouillé par des tests unitaires dédiés.
-
----
+L'exécutable est `rust/target/release/gotowork-app.exe` ; les installeurs sont dans `rust/target/release/bundle/`.
 
 ## Tests
 
-La logique métier (ATS, slop, matching, provider, run manager, sources RSS/JSON/France Travail, filtre géographique, CV persistant, parseur d'offres collées) est couverte par des tests unitaires Node purs — sans Electron ni réseau. 87 tests, sans appel réseau : les flux sont simulés par un serveur HTTP local ou un `fetch` bouchonné.
-
 ```bash
-npm test
+cd rust
+source ../scripts/msvc-env.sh
+cargo test -p gotowork-core                                  # la suite complète, sans réseau
+cargo clippy -p gotowork-core -p gotowork-app                # attendue silencieuse
+GTW_BASE_URL=http://localhost:8090 GTW_MODEL=<modèle> \
+  cargo test -p gotowork-core --features test-util --test live_provider -- --ignored
 ```
 
----
+La suite normale est sans réseau et sans interface. Les deux tests `live_provider` sont marqués `ignore` : ils interrogent explicitement un modèle local (santé, liste des modèles, réponse du copilote sur l'état d'une course, relecture IA d'un CV et vérification que chaque surlignage demandé correspond à un vrai offset du texte).
 
-## CI / Packaging
+`cargo run -q --release -p gotowork-core --example bench_match` mesure la notation de 40 offres (le critère est < 100 ms).
 
-Un workflow GitHub Actions (`ci.yml`) exécute `typecheck` + `test` sur chaque push/PR et produit l'installeur Windows (NSIS) comme artefact. Le packaging Linux est disponible via `dist:linux`.
+## La version Electron
 
----
+La version Electron (TypeScript) est la specification comportementale de ce port : ses 88 tests ont été portés un par un, et chaque module n'est déclaré « porté » que lorsque son test l'a été. Elle est conservée dans l'histoire Git au tag `electron-last`. La suite Rust (160 tests) est la suite de référence ; l'application livrée est celle de `rust/`.
 
-## Licence
+## Limite connue
 
-MIT — Axel Pierre.
+La source **France Travail** (OAuth2) est implementée et testée avec des réponses bouchonnées ; elle n'a pas été vérifiée avec des credentials réels.
