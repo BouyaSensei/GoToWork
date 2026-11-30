@@ -4,4 +4,4 @@
  * What the copilot knows about the current situation: injected into the system
  * message so it can answer "how is my search going?" without inventing.
  */
-export type ChatContext = { user_name: string | null, cv_summary: string | null, search_status: string | null, };
+export type ChatContext = { userName: string | null, cvSummary: string | null, searchStatus: string | null, };
