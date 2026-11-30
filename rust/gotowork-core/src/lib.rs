@@ -19,6 +19,7 @@ pub mod location;
 pub mod manual;
 pub mod matcher;
 pub mod provider;
+pub mod run_manager;
 #[cfg(test)]
 pub mod test_util;
 pub mod sources;
