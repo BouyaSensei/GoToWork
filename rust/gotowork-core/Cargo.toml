@@ -21,6 +21,7 @@ pdf-extract = { workspace = true, optional = true }
 [features]
 default = ["net", "documents"]
 net = ["reqwest"]
+documents = ["zip", "pdf-extract"]
 
 [dev-dependencies]
 tokio = { workspace = true }
