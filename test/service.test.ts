@@ -283,6 +283,31 @@ test('runSearch applies the geographic filter before scoring and applying', asyn
   assert.ok(run.log.some((l) => /Filtre géographique/.test(l.message)));
 });
 
+test('a city filter keeps postings that name the city without naming the country', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gotowork-test-'));
+  const service = new AppService({ userDataDir: dir });
+  await service.init();
+  await service.saveCv(cvForSearch());
+
+  const blob = [
+    'Développeur React | Studio | — | https://a.b/paris',
+    'Équipe produit à Paris. React, TypeScript.',
+    '',
+    'Senior React Engineer | Studio | — | https://a.b/london',
+    'Senior role in London. React, TypeScript.'
+  ].join('\n');
+
+  const run = await service.runSearch({
+    mode: 'basic',
+    query: 'react',
+    manualBlob: blob,
+    location: { country: 'France', region: 'Paris' }
+  });
+
+  assert.equal(run.jobs.length, 1); // the city decides; London is out
+  assert.ok(run.jobs[0].description.includes('Paris'));
+});
+
 test('runSearch hybrid mode gates each eligible job on user approval', async () => {
   const server = await startRssServer(SEARCH_RSS);
   try {

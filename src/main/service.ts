@@ -403,8 +403,11 @@ function matchesLocation(job: JobPosting, f: LocationFilter): boolean {
   const hay = `${job.location}\n${job.company}\n${job.description}`.toLowerCase();
   const country = f.country?.trim().toLowerCase();
   const region = f.region?.trim().toLowerCase();
-  if (country && !hay.includes(country)) return false;
-  if (region && !hay.includes(region)) return false;
+  // The city is the precise key: a posting that names it is inside the area, and
+  // feeds rarely write the country next to the city. Without a city, the country
+  // name is the only signal available.
+  if (region) return hay.includes(region);
+  if (country) return hay.includes(country);
   return true;
 }
 

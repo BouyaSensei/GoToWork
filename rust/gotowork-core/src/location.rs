@@ -9,16 +9,13 @@ use crate::types::{JobPosting, LocationFilter};
 /// True when the posting is inside the requested country/region.
 pub fn matches_location(job: &JobPosting, f: &LocationFilter) -> bool {
     let hay = format!("{}\n{}\n{}", job.location, job.company, job.description).to_lowercase();
-    if let Some(country) = f.country.as_deref().map(str::trim) {
-        if !country.is_empty() && !hay.contains(&country.to_lowercase()) {
-            return false;
-        }
-    }
-    if let Some(region) = f.region.as_deref().map(str::trim) {
-        if !region.is_empty() && !hay.contains(&region.to_lowercase()) {
-            return false;
-        }
-    }
+    let country = f.country.as_deref().map(str::trim).unwrap_or("").to_lowercase();
+    let region = f.region.as_deref().map(str::trim).unwrap_or("").to_lowercase();
+    // The city is the precise key: a posting that names it is inside the area, and
+    // feeds rarely write the country next to the city. Without a city, the country
+    // name is the only signal available.
+    if !region.is_empty() { return hay.contains(&region); }
+    if !country.is_empty() { return hay.contains(&country); }
     true
 }
 
@@ -106,5 +103,18 @@ mod tests {
         let f = LocationFilter { country: Some("France".into()), region: Some("Paris".into()) };
         let line = filter_log_line(&f, 3, 10);
         assert_eq!(line, "Filtre géographique (France, Paris): 3/10 offre(s) conservée(s).");
+    }
+    /// A feed writes the city, not the country: the city decides, so a Paris
+    /// posting stays in the run and the London one is dropped.
+    #[test]
+    fn a_city_filter_keeps_city_postings_that_never_name_the_country() {
+        let jobs = vec![
+            job("—", "Unknown", "Équipe produit à Paris. React."),
+            job("—", "Unknown", "Senior role in London. React."),
+        ];
+        let f = LocationFilter { country: Some("France".into()), region: Some("Paris".into()) };
+        let kept = filter_jobs(jobs, &f);
+        assert_eq!(kept.len(), 1);
+        assert!(kept[0].description.contains("Paris"));
     }
 }
