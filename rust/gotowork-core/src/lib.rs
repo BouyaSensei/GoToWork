@@ -27,7 +27,8 @@ pub mod chatbot;
 pub mod ai_review;
 pub mod slop;
 pub mod cv;
-#[cfg(test)]
+/// Shared stubs for tests, including the integration tests under `tests/`.
+#[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
 pub mod sources;
 pub mod types;
