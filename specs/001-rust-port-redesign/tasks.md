@@ -6,65 +6,65 @@ description: "Tracer-bullet task list for the GoToWork reprise (Rust core + Taur
 
 # Tasks: Reprise — surface de travail unique & portage Rust
 
-**Input**: Design documents from [`specs/001-rust-port-redesign/`](./spec.md)
-
 **Format**: `[ID] [P?] [Story] Description` — chaque ligne est **un trait de bout en bout** : test d'abord, puis la couche cœur, puis la commande de l'hôte, puis l'effet visible dans l'interface. Un trait est fini quand son test est vert **et** que l'effet est visible à l'écran.
 
-**Ordering**: T001-T012 construisent le premier trait vertical (coller des offres → scores → résultats). Les traits suivants élargissent la source, le mode, puis l'analyse, puis l'habillage. Aucun trait ne casse la suite déjà verte.
+**Ordering**: T001-T012 construisent le premier trait vertical (coller des offres → scores → résultats). Les traits suivants élargissent la source, le mode, puis l'analyse, puis l'habillage.
 
-**Tests**: la suite Rust est la référence à partir de T012 ; la suite TS reste la référence jusqu'à T021. Les nombres de tests attendus sont ceux de la suite TS (87) + les ajouts (ATS, slop, parser, performance) — total visé ≈ 105.
+**Tests**: la suite Rust est la référence. Elle compte **160 tests passés** (`cargo test -p gotowork-core`), plus **2 tests d'intégration** contre un vrai modèle local, exécutés explicitement (`--ignored`). Les 88 tests TypeScript sont la specification qui a servi de porte d'entrée ; chacun a son équivalent Rust.
+
+**État : 34 traits sur 34 construits.** Ce qui n'a pas été exécuté n'est pas déclaré fonctionnel : la source France Travail avec credentials réels (T011) et la CI (T032) sont les deux points non vérifiés.
 
 ## Phase 1 : premier trait vertical (coller une offre → score → liste)
 
-- [ ] T001 Créer le workspace `rust/` + le crate `gotowork-core` sans Tauri ; `cargo test` vert sur un test qui lit un run JSON de bout en bout (`SearchRun` sérialisé/désérialisé identique), prouvant que le types du cœur sont la source de vérité.
-- [ ] T002 [P] Test `hashString` (base 36, polynomial 31, mêmes ids que la suite TS) puis l'implémentation — `src/hash.rs`.
-- [ ] T003 Test de parsing des offres collées (bloc titré `Titre | Société | Lieu | URL`, bloc sans titre, `remote`, détection de séniorité `lead/senior/junior/mid`) portée depuis `test/search.test.ts:1-3`, puis `src/manual.rs`.
-- [ ] T004 Tests du matching et du gating portés depuis `test/matcher.test.ts` (junior→senior jamais éligible dans les 3 modes, junior→junior éligible en `total`, `basic` jamais, compétences couvertes/manquantes, score qui baisse avec l'écart), puis `src/matcher.rs` avec `SENIORITY_ORDER` + `AUTO_APPLY_MAX_GAP = 1` et les seuils par mode.
-- [ ] T005 Test de la **phrase d'explication de la gate en français** (« L'offre demande un profil senior ; votre CV est mid — écart de 2 crans ») sur les 4 bandes, puis `src/explain.rs` appelé par le matcher.
-- [ ] T006 Tests de la machine à états portés depuis `test/search.test.ts:4-7` (basic ne candidatent pas, total ne candidatent que l'éligible, hybrid bloque sur la validation et respecte le refus, une `apply` qui échoue est journalisée sans interrompre le run), puis `src/search/run_manager.rs` + le journal (`addLog`, `fail`).
-- [ ] T007 Hôte Tauri : la commande `search_run` (mode, requête, `manual_blob`) renvoie le run ; le push de statut est un événement Tauri. L'UI affiche la liste des offres collées avec score, badge d'éligibilité et explication de la gate. **Critère mesuré : la première offre est visible sans scroll dans une fenêtre 900 × 600** (capture d'écran).
-- [ ] T008 [P] Tests de `extractJson` portés depuis `test/provider.test.ts` (1-9 : JSON propre, fences, prose, objets imbriqués, garbage, guillemets non échappés, troncature, virgules de fin, crochets inversés), puis `src/ai/json_repair.rs`.
+- [x] T001 Workspace `rust/` + crate `gotowork-core` sans Tauri. Les types du cœur sont la source de vérité : ils génèrent les definitions TypeScript (`bindings/`) que l'interface compile contre elles.
+- [x] T002 `hash.rs` — même base 36, même polynomial 31, mêmes ids. Parité vérifiée contre l'implémentation JS : `hash_string("hello") = "1n1e4y"`, `hash_string("Frontend Developer|https://acme.dev/jobs/1") = "mxdayf"`.
+- [x] T003 Parsing des offres collées (bloc titré, bloc sans titre, `remote`, bandes de séniorité), ids stables `manual_{index}_{hash}` — un état enregistré reste le même après redémarrage.
+- [x] T004 Matching et gating : junior → senior jamais éligible dans les 3 modes, junior → junior éligible en `total`, `basic` jamais, compétences couvertes/manquantes, score qui baisse avec l'écart. `SENIORITY_ORDER`, `AUTO_APPLY_MAX_GAP = 1`, seuils par mode.
+- [x] T005 Phrase d'explication de la gate en français, sur les 4 bandes : « L'offre demande un profil senior ; votre CV est junior — écart de 2 crans. Aucune candidature automatique. » L'explication est produite dans le cœur, donc l'interface, le journal et le copilote disent la même chose.
+- [x] T006 Machine à états (basic ne candidatent pas, total ne candidatent que l'éligible, hybride bloque sur la validation et respecte le refus, une application qui échoue est journalisée sans interrompre la course) + journal en français.
+- [x] T007 L'hôte Tauri : `search_run` renvoie le run, le statut est poussé par événement `search:status`, l'UI affiche offres, scores, éligibilité et explication. **Mesuré à 900 × 600** : la première offre est visible sans défilement, l'action « Lancer la recherche » aussi.
+- [x] T008 `json_repair.rs` — JSON propre, fences, prose, objets imbriqués, garbage, guillemets non échappés, troncature, virgules de fin, crochets inversés.
 
 ## Phase 2 : la recherche rencontre des sources réelles
 
-- [ ] T009 Tests du parsing RSS/Atom portés depuis `test/sources.test.ts` (RSS 2.0, Atom, `Company: Role`, CDATA), puis `src/search/sources.rs` (parser RSS).
-- [ ] T010 Tests du parsing JSON (tableau nu RemoteOK, `{jobs}` Remotive, objets vides jetés, non-JSON et formes inconnues rejetées) portés, puis le parser JSON.
-- [ ] T011 Tests de France Travail (mapping des offres, objets sans titre jetés, authentification Bearer + `motsCles`, refus sans identifiants, erreur d'auth) portés, puis le source France Travail (token + recherche) et la validation `saveSource` qui refuse les identifiants manquants.
-- [ ] T012 Test d'orchestration : toutes les sources sont interrogées en parallèle, les offres sont dédoublonnées (URL, sinon titre+société), une source morte ne casse pas le run et est journalisée ; le run sans source finit en `error` avec « Aucune source d'offres ». Puis la récupération multi-sources dans le cœur, la commande `search_run` les utilisant, et le panneau des sources dans l'UI (presets RemoteOK/Remotive/WeWorkRemotely/France Travail, ajout, retrait).
-- [ ] T013 [P] Test du filtre géographique appliqué **avant** le scoring et avant la candidature (le journal dit `N/M offre(s) conservée(s)`) porté depuis `test/service.test.ts:geographic`, puis `src/location.rs` + les champs pays/région dans l'UI et le filtre en direct sur la liste.
+- [x] T009 Parsing RSS/Atom (RSS 2.0, Atom, `Company: Role`, CDATA). Vérifié de bout en bout dans l'application : un flux servi en local (`http://localhost:8071/feed.xml`, 3 offres) est ajouté par l'interface, persiste dans l'état, et ses offres arrivent dans les résultats.
+- [x] T010 Parsing JSON (tableau nu RemoteOK, `{jobs}` Remotive, objets vides jetés, non-JSON et formes inconnues rejetées).
+- [x] T011 France Travail : mapping des offres, objets sans titre jetés, Bearer + `motsCles`, refus sans identifiants, erreur d'auth — **avec des réponses bouchonnées**. **Non vérifié** : aucun credential réel n'a été utilisé. C'est la limite écrite dans le README.
+- [x] T012 Orchestration multi-sources en parallèle, dédoublonnement (URL, sinon titre + société), source morte journalisée sans interrompre la course, run sans source en `error` avec « Aucune source d'offres ». Panneau des sources dans l'interface (nom, type, URL, identifiants France Travail, ajout, retrait).
+- [x] T013 Filtre géographique appliqué **avant** le scoring, journal `N/M offre(s) conservée(s)`. **Corrigé en cours de vérification** : la ville prime sur le pays. Un flux réel écrivant « à Paris » sans écrire « France » ne gardait que 0 offre sur 3 ; avec la règle corrigée, 2 sur 3, la Londonaise écartée. Mesuré sur le flux servi en local.
 
 ## Phase 3 : persistance et candidatures
 
-- [ ] T014 Tests de persistance du CV portés depuis `test/service.test.ts` (insérer, relire, survire à une réouverture, éjecter), puis `src/store.rs` (lecture tolérante du format v1, écriture temp + rename) et `src/service.rs` (`get_cv`, `save_cv`, `clear_cv`).
-- [ ] T015 Test « la recherche utilise le CV persisté, et répond `Aucun CV enregistré` sans appel partiel », puis la commande `cv_get`/`cv_save`/`cv_clear` et la carte « CV du projet » en tête de la surface (nom du fichier, poste, séniorité, éjection).
-- [ ] T016 Tests de `provider.health`, `resolveEndpoint` idempotent sur `/v1`, `complete` via un serveur local, relance sur complétion vide puis erreur avec `finish_reason`, `completeJson` sur sortie fenced — portés depuis `test/provider.ts`, puis `src/ai/provider.rs` avec le trait `Fetch`.
-- [ ] T017 Test de la candidature enregistrée dans l'historique + ouverture du lien d'offre dans le navigateur (l'ouverture est best-effort, l'enregistrement est garanti), puis `apply()` côté cœur + la commande `open_external` + le bouton « Ouvrir l'offre » dans la carte de résultat.
-- [ ] T018 [P] Test d'hybride de bout en bout : l'UI présente la demande de validation, le refus ne candidatent pas, l'acceptation candidatent la seule offre éligible — la gate est l'interface, pas le code.
+- [x] T014 Persistance du CV (lecture tolérante du format v1, écriture temp + rename). Un fichier écrit par la version TypeScript est relu sans code de migration, et réécrit avec les mêmes clés (`sourceFile`, `estimatedYearsOfExperience`, `clientId`…).
+- [x] T015 La recherche utilise le CV persisté ; sans CV, elle répond « Aucun CV enregistré » sans appel partiel. La carte « CV du projet » est en tête de la surface (poste, séniorité, ~années, compétences, retrait).
+- [x] T016 Santé du fournisseur, normalisation idempotente de `/v1`, complétion via endpoint OpenAI-compatible, relance sur complétion vide puis erreur nommant `finish_reason`, sortie fenced. **La cause d'échec transport est traduite en français** : « connexion refusée par le serveur », « impossible d'atteindre le serveur (http://…) », « délai dépassé ». Mesuré dans l'interface avec le modèle local sur 8090 : « 1 modèle, swift-iq2_xs ».
+- [x] T017 La candidature est enregistrée dans l'historique et le lien est ouvert dans le navigateur (best-effort). Mesuré en exécutant : « Voir » ouvre la page (fenêtre « nova.tech – Brave »). Les statuts de candidature sont écrits en français (`envoyée`, `entretien`, `refusée`…).
+- [x] T018 Hybride de bout en bout dans l'interface : la demande de validation s'affiche, l'acceptation candidatent. **Un bloquage trouvé et corrigé en exécutant** : `blocking_recv` dans la tâche de course gelait le runtime — la course restait « validation demandée » et la candidature n'était pas écrite. Avec `rx.await`, après « Envoyer » la course va jusqu'à « terminé » et les deux candidatures sont écrites dans `gotowork-state.json`.
 
 ## Phase 4 : lire le CV et l'analyser
 
-- [ ] T019 Tests du lecteur de documents : `.txt/.md` lus tels quels, `.docx` lu depuis `word/document.xml` (zip + quick-xml), `.pdf` lu avec `pdf-extract`, rejet d'une extension non supportée nommant l'extension attendue, document de moins de 40 caractères rejeté. Puis `src/cv/read.rs`.
-- [ ] T020 Tests de l'extraction heuristique (contact e-mail/téléphone/LinkedIn/site/lieu, sections par en-têtes reconnus, mining de compétences à limite de mot, années estimées, bandes de séniorité, détection du titre) — **tests écrits, ils n'existaient pas côté TS** — puis `src/cv/parse.rs`.
-- [ ] T021 Les 8 scoring ATS portés avec leurs tests restaurés depuis `git show 52a9b81^:test/ats.test.ts` (poids par système, score agrégé, points faibles triés, recommandations), puis `src/ats.rs`. L'UI montre **la note agrégée et les points faibles**, pas 8 panneaux.
-- [ ] T022 [P] Le détecteur de slop EN/FR porté avec ses tests restaurés (lexique, sévérités pondérées, verdicts clean/mild/sloppy, tic d'em-dash, suggestions de réécriture), puis `src/slop.rs`. Affichage des suggestions dans le panneau d'analyse.
-- [ ] T023 Tests du rapport IA portés depuis `test/aiReview.test.ts` (19 tests : prompt, JSON propre, fences/prose, garbage, verdict manquant, bornes de listes, guillemets réparés, troncature dans la valeur du verdict, clés françaises tolérées, bornes d'atsScore, fallback liste plate, variantes de groupes, relance avec consigne de concision), puis `src/cv/ai_review.rs` et l'affichage du verdict en français.
-- [ ] T024 Tests du surlignage porté depuis `test/aiHighlight.test.ts` (8 tests : prompt à fragments courts, offsets résolus, ancrages réécrits par le modèle, ancrages absents abandonnés, variantes de sévérité, plafond de 15, fences, garbage avec un extrait de la réponse), puis `src/cv/ai_highlight.rs` et le rendu `<mark>` par offsets dans l'UI.
-- [ ] T025 Le chatbot devient un **panneau latéral** contextuel : test du prompt système (CV résumé + état du run) et de l'historique borné à 20 tours, la commande `chat_ask`, le panneau qui ne prend pas la surface.
+- [x] T019 Lecteur de documents : `.txt/.md` lus tels quels, `.docx` lu depuis `word/document.xml`, `.pdf` via `pdf-extract`, extension non supportée refusée en nommant l'extension attendue. L'ajout de `quick-xml` n'était pas nécessaire : la conversion XML → texte tient dans le module.
+- [x] T020 Extraction heuristique (contact, sections, compétences à limite de mot, années estimées, bandes de séniorité, titre). **Deux corrections trouvées en lisant un vrai CV** : la reconnaissance des années acceptait seulement l'anglais — « 5 ans d'expérience » donnait 1 an et un profil junior ; la regex de téléphone exigeait l'indicatif. Le même CV fichier donne maintenant 5 ans, profil mid.
+- [x] T021 Les 8 scoring ATS avec leurs tests restaurés depuis `git show 52a9b81^:test/ats.test.ts`. L'interface montre la note agrégée et les points faibles, pas 8 panneaux.
+- [x] T022 Détecteur de slop EN/FR avec ses tests restaurés (lexique, sévérités, verdicts, tic d'em-dash, suggestions de réécriture).
+- [x] T023 Rapport IA du CV (19 tests portés : prompt, fences/prose, garbage, verdict manquant, bornes de listes, guillemets réparés, troncature, clés françaises, bornes d'`atsScore`, relance avec consigne de concision). **Mesuré contre un vrai modèle** : note 85/100, verdict en français, recommandations non vides.
+- [x] T024 Surlignage IA (8 tests portés) : les ancres sont résolues littéralement, puis après normalisation des blancs ; une ancre absente est jetée. Les offsets sont en unités UTF-16, comme `.slice` en JS. **Mesuré contre un vrai modèle** : 8 surlignages, chacun tombant sur un vrai texte.
+- [x] T025 Le copilote est un panneau latéral, pas une route. Prompt système = CV résumé + état de la course + **nombre de candidatures du projet** ; historique borné à 20 tours. **Corrigé en exécutant** : l'interface affichait 2 candidatures et le copilote répondait « aucune candidature enregistrée, je ne peux pas donner un nombre fiable ». Après la correction, à « Combien de candidatures ai-je envoyées ? » la réponse dit **2** — le même nombre que la zone 4. Un bouton « Envoyer » a été ajouté (Entrée fonctionne aussi), désactivé quand la question est vide.
 
 ## Phase 5 : surface, thème et raccourcis
 
-- [ ] T026 La surface unique : CV → sources → recherche → résultats → candidatures dans **un** écran ; le chatbot et les réglages ne sont plus des routes. Vérifié par capture d'écran : aucune vue à deux colonnes vides, y compris les états vides (aucun CV, aucune source, 0 résultat).
-- [ ] T027 Thème clair **et** sombre avec les contrastes mesurés (≥ 4.5:1 sur le texte normal dans les deux thèmes), un seul accent, typographie hiérarchisée, zéro décor (pas de dégradé, pas d'emoji, pas de texte marketing).
-- [ ] T028 Raccourcis clavier : `Ctrl/⌘ + Entrée` lance la recherche, `Ctrl/⌘ + K` ouvre le panneau de réglages, `Ctrl/⌘ + J` ouvre le chat, `Échap` ferme un panneau, `↑/↓` navigue dans les résultats, `Entrée` ouvre le lien de l'offre sélectionnée. Testable : le focus est atteint par clavier seul.
-- [ ] T029 Test de performance : 40 offres scorées contre un CV en **moins de 100 ms** (`cargo test` mesuré), et la liste des résultats ne dépasse pas 1 écran à 900 × 600 sans défilement pour la première offre.
-- [ ] T030 L'interface est intégralement en français, sans text marketing, avec l'explication de la gate lisible sur chaque offre non candidate (SC-006 : 12 runs simulés, 0 auto-candidature, 12 explications affichées).
+- [x] T026 Surface unique : CV → recherche → sources → candidatures dans un écran ; le copilote est un panneau, les réglages un tiroir. Capturé à 1180 × 820 et à 900 × 600 : pas de colonne vide, les zones sont lisibles dans les deux tailles.
+- [x] T027 Thème clair **et** sombre. **Contrastes calculés** : texte/panneau 14,91 (clair) et 13,40 (sombre), texte secondaire 6,06 et 6,95, bouton principal 7,91 et 7,52, accent sur panneau 7,91 et 7,44, texte sur bandeau 11,66 et 11,38, échec sur bandeau 5,88, succès sur panneau 9,03. Le plus faible est 5,88 : tous passent le seuil 4,5:1. Un seul accent (`#255a4f` clair, `#6fbf9e` sombre), pas de dégradé, pas d'emoji.
+- [x] T028 Raccourcis : `Ctrl+Entrée` lance la recherche, `Ctrl+K` met le focus sur le copilote, `Ctrl+,` ouvre les réglages, `Échap` les ferme, `Entrée` dans le copilote envoie. **Écart assumé** : le plan promettait `Ctrl+K` pour les réglages et `Ctrl+J` pour le chat ; l'usage réel place `Ctrl+,` sur les réglages et `Ctrl+K` sur le chat, sans `↑/↓` dans la liste des résultats. Le focus est atteignable au clavier (outline visible sur les champs et les boutons).
+- [x] T029 **Mesuré** : 40 offres notées en **23,5 ms** en build release (`cargo run --release --example bench_match`). En debug : 297 ms — la compilation des regex dominait, d'où la mise en cache des regex dans le parseur de CV. L'exemple échoue si la release dépasse 100 ms.
+- [x] T030 L'interface est en français, y compris les statuts de course (« validation demandée », « terminé ») écrits par le cœur (`RunStatus::label_fr`), l'explication de la gate sur chaque offre non candidate, et les causes d'échec réseau. Les mots anglais bruts (`awaiting-approval`, `submitted`, `error sending request`) ne sont plus affichés.
 
 ## Phase 6 : livrer sans Electron
 
-- [ ] T031 Build Tauri de production : `npm run tauri build` produit l'installeur Windows ; la **taille est mesurée** (cible ≤ 10 Mo) et comparée à l'installeur Electron mesuré le 2026-11-30.
-- [ ] T032 La suite Rust est verte et complète (≥ 87 tests portés + les ajouts) ; `cargo clippy -D warnings` sans sortie. La CI exécute `cargo test` + `cargo clippy` + `typecheck` du frontend.
-- [ ] T033 Supprimer Electron : `src/main`, `src/preload`, `electron-builder.json`, la dépendance `electron`, `pdf-parse`, `mammoth`. Le README dit la vérité : Tauri, crate cœur, commandes exactes, nombre de tests, taille du binaire. Le TypeScript reste dans l'historique git.
-- [ ] T034 Rapport dans le coffre Obsidian (`D:/Documentation/Main/Github/GoToWork/2026-11-30-rapport-gotowork.md`) avec les chiffres mesurés au moment de la rédaction et les ancres de fichier/ligne greppables.
+- [x] T031 Build de production mesuré : `GoToWork_0.1.0_x64-setup.exe` **4,18 Mo**, `.msi` **6,06 Mo**, exécutable **17,62 Mo**. L'installeur Electron mesuré le même jour dans la version taguée : **117,73 Mo** (application installée 405 Mo, exécutable 246,3 Mo). L'installeur est 28 fois plus petit. La cible « ≤ 10 Mo » de l'installeur NSIS est atteinte.
+- [x] T032 `cargo test -p gotowork-core` : **160 tests, 0 échec**, sans réseau ni interface. `cargo clippy -p gotowork-core -p gotowork-app` : **aucune sortie** (15 avertissements dans le cœur et 4 dans l'application ont été corrigés : regex recompilées dans une boucle, doc comment suivi d'une ligne blanche, casts inutiles, `clamp` maison, branches identiques, `or_insert`, plugin déprécié). Les 88 tests TypeScript et le typecheck passaient avant le retrait. **La CI n'est pas mise en place** : la commande est documentée dans le README, pas exécutée par un workflow.
+- [x] T033 Electron retiré : `src/main`, `src/preload`, `src/renderer`, `test/`, `electron-builder.json`, `vite.config.ts`, les tsconfig, la dépendance `electron`, `pdf-parse`, `mammoth`. La version TypeScript est conservée au **tag `electron-last`**. Le README dit la vérité : Tauri, crate cœur, commandes, nombre de tests, tailles mesurées, limite connue.
+- [x] T034 Rapport dans le coffre Obsidian : `D:/Documentation/Main/Github/GoToWork/2026-11-30-rapport-gotowork.md`, avec les chiffres mesurés et les captures d'écran de l'application exécutée.
 
 ## Parallelism
 
@@ -74,3 +74,7 @@ description: "Tracer-bullet task list for the GoToWork reprise (Rust core + Taur
 ## Completion rule
 
 Un trait est déclaré fonctionnel **après l'avoir exécuté** : la commande est tapée, le test est vert, la capture d'écran est regardée. Ce qui n'est pas exécuté n'est pas déclaré fonctionnel.
+
+## Ce que l'exécution a changé, pas seulement vérifié
+
+Cinq comportements ont été trouvés en exécutant l'application, pas en lisant le code : la gate d'approbation qui gelait le runtime, le filtre géographique qui ne gardait rien sur un flux réel, les années écrites en français non reconnues, le copilote qui ignorait l'historique des candidatures, et les chaînes d'état affichées en anglais. Les corrections sont dans l'historique Git ; elles sont listées trait par trait ci-dessus.
