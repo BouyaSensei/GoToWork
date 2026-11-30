@@ -180,6 +180,14 @@ export interface JobSourceConfig {
   clientSecret?: string;
 }
 
+/** Geographic filter applied to the fetched postings (case-insensitive substring). */
+export interface LocationFilter {
+  /** e.g. "France", "Germany", "USA". */
+  country?: string;
+  /** e.g. "Paris", "Berlin", "Remote". */
+  region?: string;
+}
+
 export interface SearchRun {
   id: string;
   mode: SearchMode;

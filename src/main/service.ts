@@ -13,6 +13,7 @@ import type {
   CvHighlightOutcome,
   JobPosting,
   JobSourceConfig,
+  LocationFilter,
   ParsedCV,
   ProviderConfig,
   ProviderHealth,
@@ -236,6 +237,9 @@ export class AppService {
     manualBlob?: string;
     /** Optional CV override; defaults to the persisted project CV. */
     cv?: ParsedCV;
+    /** Optional geographic filter applied before scoring (so auto-apply in
+     *  total mode never targets a job outside the requested area). */
+    location?: LocationFilter;
   }): Promise<SearchRun> {
     const cv = req.cv ?? this.store.get().cv;
     if (!cv) throw new Error("Aucun CV enregistré — chargez-en un dans « Analyse CV ».");
@@ -295,6 +299,17 @@ export class AppService {
       seen.add(key);
       return true;
     });
+
+    // Geographic filter: keep only postings in the requested country/region.
+    const loc = req.location;
+    if (loc && (loc.country?.trim() || loc.region?.trim())) {
+      const before = jobs.length;
+      jobs = jobs.filter((j) => matchesLocation(j, loc));
+      manager.addLog(
+        'info',
+        `Filtre géographique (${[loc.country?.trim(), loc.region?.trim()].filter(Boolean).join(', ')}): ${jobs.length}/${before} offre(s) conservée(s).`
+      );
+    }
 
     // Score against the CV, then let the mode drive the run.
     manager.setMatches(matchJobs(cv, jobs, { mode: req.mode }));
@@ -379,6 +394,18 @@ export interface ChatbotContext {
   cvSummary?: string;
   searchStatus?: string;
   userName?: string;
+}
+
+/** Case-insensitive geographic match on location, company and description —
+ *  postings rarely carry a structured country field, so text matching on the
+ *  free-form fields is the pragmatic filter. */
+function matchesLocation(job: JobPosting, f: LocationFilter): boolean {
+  const hay = `${job.location}\n${job.company}\n${job.description}`.toLowerCase();
+  const country = f.country?.trim().toLowerCase();
+  const region = f.region?.trim().toLowerCase();
+  if (country && !hay.includes(country)) return false;
+  if (region && !hay.includes(region)) return false;
+  return true;
 }
 
 // Re-export for the main entry's IPC wiring.

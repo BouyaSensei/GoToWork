@@ -255,6 +255,33 @@ test('runSearch total mode applies to jobs from a JSON API source', async () => 
   }
 });
 
+test('runSearch applies the geographic filter before scoring and applying', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gotowork-test-'));
+  const service = new AppService({ userDataDir: dir });
+  await service.init();
+  await service.saveCv(cvForSearch());
+
+  const blob = [
+    'Frontend Developer | Acme Paris | Paris, France | https://a.b/paris',
+    'React, TypeScript.',
+    '',
+    'Frontend Developer | Berlin Startup | Berlin, Germany | https://a.b/berlin',
+    'React, TypeScript.'
+  ].join('\n');
+
+  const run = await service.runSearch({
+    mode: 'basic',
+    query: 'frontend',
+    manualBlob: blob,
+    location: { country: 'France' }
+  });
+
+  assert.equal(run.status, 'done');
+  assert.equal(run.jobs.length, 1); // the Berlin posting is filtered out
+  assert.equal(run.jobs[0].location, 'Paris, France');
+  assert.equal(run.results.length, 1);
+  assert.ok(run.log.some((l) => /Filtre géographique/.test(l.message)));
+});
 
 test('runSearch hybrid mode gates each eligible job on user approval', async () => {
   const server = await startRssServer(SEARCH_RSS);

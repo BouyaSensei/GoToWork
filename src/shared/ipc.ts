@@ -11,6 +11,7 @@ import type {
   CvAiOutcome,
   CvHighlightOutcome,
   JobSourceConfig,
+  LocationFilter,
   ParsedCV,
   ProviderConfig,
   ProviderHealth,
@@ -115,6 +116,8 @@ export interface SearchRunRequest {
   manualBlob?: string;
   /** Optional CV override; defaults to the persisted project CV. */
   cv?: ParsedCV;
+  /** Optional geographic filter (country / region) applied before scoring. */
+  location?: LocationFilter;
 }
 
 export interface ChatAskRequest {

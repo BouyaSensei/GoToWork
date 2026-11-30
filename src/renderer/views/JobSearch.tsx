@@ -24,6 +24,8 @@ function baseName(p: string): string {
 export default function JobSearch() {
   const [mode, setMode] = useState<SearchMode>('basic');
   const [query, setQuery] = useState('');
+  const [country, setCountry] = useState('');
+  const [region, setRegion] = useState('');
   const [blob, setBlob] = useState('');
   const [cv, setCv] = useState<ParsedCV | null>(null);
   const [sources, setSources] = useState<JobSourceConfig[]>([]);
@@ -136,12 +138,17 @@ export default function JobSearch() {
     setBusy(true);
     setError(null);
     try {
-      // The main process fetches every source (pasted blob + RSS/JSON APIs),
-      // scores against the persisted CV, and drives the run per mode.
+      // The main process fetches every source (pasted blob + RSS feeds),
+      // applies the geographic filter, scores against the persisted CV, and
+      // drives the run per mode.
       const result = await window.gotowork.runSearch({
         mode,
         query: query || 'recherche',
-        manualBlob: blob.trim() ? blob : undefined
+        manualBlob: blob.trim() ? blob : undefined,
+        location: {
+          country: country.trim() || undefined,
+          region: region.trim() || undefined
+        }
       });
       setRun(result);
     } catch (e) {
@@ -149,7 +156,7 @@ export default function JobSearch() {
     } finally {
       setBusy(false);
     }
-  }, [cv, mode, query, blob]);
+  }, [cv, mode, query, blob, country, region]);
 
   return (
     <div>
@@ -317,6 +324,17 @@ export default function JobSearch() {
           <label className="lbl">Requête (poste, ville, mots-clés)</label>
           <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ex: développeur frontend React, Paris, remote" />
 
+          <div className="grid-2" style={{ marginTop: 12 }}>
+            <div>
+              <label className="lbl">Pays (optionnel)</label>
+              <input className="field" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="ex: France, Germany, USA" />
+            </div>
+            <div>
+              <label className="lbl">Région / ville (optionnel)</label>
+              <input className="field" value={region} onChange={(e) => setRegion(e.target.value)} placeholder="ex: Paris, Berlin, Remote" />
+            </div>
+          </div>
+
           <label className="lbl">Offres collées (format : Titre | Société | Lieu | URL, une par bloc)</label>
           <textarea
             className="field"
@@ -335,13 +353,13 @@ export default function JobSearch() {
           {error && <div className="badge bad mt">{error}</div>}
         </div>
 
-        {run && <RunPanel run={run} />}
+        {run && <RunPanel run={run} country={country} region={region} />}
       </div>
     </div>
   );
 }
 
-function RunPanel({ run }: { run: SearchRun }) {
+function RunPanel({ run, country, region }: { run: SearchRun; country: string; region: string }) {
   const statusLabel: Record<SearchRun['status'], string> = {
     idle: 'En attente',
     searching: 'Recherche…',
@@ -353,13 +371,33 @@ function RunPanel({ run }: { run: SearchRun }) {
 
   const jobsById = new Map(run.jobs.map((j) => [j.id, j]));
 
+  // Live geographic filter on the displayed list — lets the user narrow the
+  // results without re-running the search (the server already applied it at
+  // search time, so auto-apply was never targeting a job outside the area).
+  const c = country.trim().toLowerCase();
+  const r = region.trim().toLowerCase();
+  const filterActive = !!(c || r);
+  const visibleResults = !filterActive
+    ? run.results
+    : run.results.filter((m) => {
+        const j = jobsById.get(m.jobId);
+        if (!j) return false;
+        const hay = `${j.location}\n${j.company}\n${j.description}`.toLowerCase();
+        if (c && !hay.includes(c)) return false;
+        if (r && !hay.includes(r)) return false;
+        return true;
+      });
+
   return (
     <div className="card">
       <div className="row spread" style={{ marginBottom: 14 }}>
         <div>
           <div className="card-title">Résultats</div>
           <div className="card-hint">
-            {run.results.length} offre(s) · {run.appliedJobIds.length} candidature(s)
+            {filterActive && visibleResults.length !== run.results.length
+              ? `${visibleResults.length}/${run.results.length} offre(s) (filtre géographique) · `
+              : `${run.results.length} offre(s) · `}
+            {run.appliedJobIds.length} candidature(s)
           </div>
         </div>
         <span className={`badge ${run.status === 'done' ? 'ok' : run.status === 'error' ? 'bad' : 'warn'}`}>
@@ -394,12 +432,14 @@ function RunPanel({ run }: { run: SearchRun }) {
         </div>
       )}
 
-      {run.results.length === 0 ? (
+      {visibleResults.length === 0 ? (
         <div className="empty">
-          {'Aucune offre trouvée. Ajoutez un flux RSS ou collez des offres ci-dessus, puis relancez.'}
+          {run.results.length > 0 && filterActive
+            ? 'Aucune offre ne correspond au filtre géographique — élargissez pays/région ou relancez la recherche.'
+            : 'Aucune offre trouvée. Ajoutez un flux RSS ou collez des offres ci-dessus, puis relancez.'}
         </div>
       ) : (
-        run.results.map((m) => <JobResult key={m.jobId} match={m} job={jobsById.get(m.jobId)} />)
+        visibleResults.map((m) => <JobResult key={m.jobId} match={m} job={jobsById.get(m.jobId)} />)
       )}
 
       {run.log.length > 0 && (
