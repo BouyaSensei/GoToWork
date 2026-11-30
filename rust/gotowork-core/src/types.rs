@@ -529,3 +529,14 @@ pub struct AppState {
     pub cv: Option<ParsedCV>,
     pub job_sources: Vec<JobSourceConfig>,
 }
+/// What the copilot knows about the current situation: injected into the system
+/// message so it can answer "how is my search going?" without inventing.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct ChatContext {
+    pub user_name: Option<String>,
+    pub cv_summary: Option<String>,
+    pub search_status: Option<String>,
+}
+

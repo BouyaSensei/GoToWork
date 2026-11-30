@@ -23,6 +23,7 @@ pub mod run_manager;
 pub mod store;
 pub mod ats;
 pub mod ai_highlight;
+pub mod chatbot;
 pub mod ai_review;
 pub mod slop;
 pub mod cv;

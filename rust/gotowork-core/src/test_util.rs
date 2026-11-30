@@ -71,6 +71,10 @@ impl Fetch for StubFetch {
         if q.is_empty() {
             return Err("no stubbed response left".into());
         }
+        // Like the TS stub, the last canned response repeats once the list is used up.
+        if q.len() == 1 {
+            return Ok(q[0].clone());
+        }
         Ok(q.remove(0))
     }
 }
