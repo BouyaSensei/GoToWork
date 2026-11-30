@@ -30,6 +30,13 @@ pub struct HttpFetch {
 }
 
 #[cfg(feature = "net")]
+impl Default for HttpFetch {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(feature = "net")]
 impl HttpFetch {
     pub fn new() -> Self {
         Self {

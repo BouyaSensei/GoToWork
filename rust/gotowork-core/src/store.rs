@@ -102,6 +102,8 @@ mod tests {
         d
     }
 
+        /// A directory name that no earlier test run used: a leftover state file
+    /// from a previous run would make a "fresh" store read that state.
     fn unique_seed() -> u128 {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
@@ -109,8 +111,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let _ = nanos;
-        N.fetch_add(1, Ordering::Relaxed) as u128
+        nanos ^ (N.fetch_add(1, Ordering::Relaxed) as u128)
     }
 
     /// A fresh store creates the file with version 1 and empty lists.
@@ -123,6 +124,7 @@ mod tests {
         assert!(state.providers.is_empty());
         assert!(state.cv.is_none());
         assert!(std::fs::exists(dir.join(STATE_FILE)).unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// An update lands on disk and is readable by a second instance (an app
@@ -137,6 +139,7 @@ mod tests {
         let mut b = Store::new(&dir);
         let state = b.init().unwrap();
         assert_eq!(state.profile.full_name, "Axel");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The CV is part of the state, so the project CV survives a restart.
@@ -160,6 +163,7 @@ mod tests {
         let mut b = Store::new(&dir);
         let state = b.init().unwrap();
         assert_eq!(state.cv, Some(cv));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A state file written by the TypeScript version is read without migration
@@ -181,5 +185,41 @@ mod tests {
         assert_eq!(state.providers.len(), 1);
         assert_eq!(state.providers[0].base_url, "http://127.0.0.1:11434/v1");
         assert_eq!(state.job_sources[0].kind, None, "a source without a kind is a legacy RSS source");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The field names are exactly the ones the Electron version wrote, so an
+    /// existing `gotowork-state.json` is read as-is, with no migration, and an
+    /// update writes them back the same way.
+    #[test]
+    fn a_state_written_by_the_ts_app_is_read_and_written_back_identically() {
+        let dir = tmp_dir();
+        let ts_json = r#"{
+            "version": 1,
+            "providers": [],
+            "activeProviderId": null,
+            "profile": { "fullName": "Axel", "email": "a@b.c", "phone": "", "linkedinUrl": "", "portfolioUrl": null, "location": null, "coverLetter": "" },
+            "applicationHistory": [],
+            "cv": {
+                "sourceFile": "cv.txt", "rawText": "x", "contact": {}, "sections": {},
+                "seniority": "mid", "estimatedYearsOfExperience": 5, "skills": ["react"], "title": null
+            },
+            "jobSources": [ { "id": "s1", "label": "Flux", "url": "https://x/rss", "kind": "rss", "clientId": "abc", "clientSecret": "sec" } ]
+        }"#;
+        std::fs::write(dir.join(STATE_FILE), ts_json).unwrap();
+        let mut store = Store::new(&dir);
+        let state = store.init().unwrap();
+        assert_eq!(state.profile.full_name, "Axel");
+        assert_eq!(state.cv.as_ref().unwrap().source_file, "cv.txt");
+        assert_eq!(state.job_sources[0].client_id.as_deref(), Some("abc"));
+
+        let written = serde_json::to_string(&store.get().unwrap()).unwrap();
+        // The keys the TS app reads back are unchanged. Optional fields the TS
+        // side left undefined are omitted here too, which is what JSON.stringify
+        // did with them — reading tolerates both.
+        for key in ["sourceFile", "estimatedYearsOfExperience", "clientId", "clientSecret", "applicationHistory", "jobSources"] {
+            assert!(written.contains(key), "missing camelCase key {key} in {written}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

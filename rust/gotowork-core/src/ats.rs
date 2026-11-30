@@ -25,7 +25,7 @@ struct CheckDef {
 }
 
 fn clamp01(x: f64) -> f64 {
-    x.max(0.0).min(1.0)
+    x.clamp(0.0, 1.0)
 }
 
 fn round2(x: f64) -> f64 {
@@ -138,7 +138,10 @@ fn all_checks() -> [CheckDef; 7] {
     ]
 }
 
-fn system_weights() -> Vec<(AtsSystemName, &'static str, [(&'static str, f64); 7])> {
+/// Per-system weights for the seven checks, in the order the report emits them.
+type SystemWeights = Vec<(AtsSystemName, &'static str, [(&'static str, f64); 7])>;
+
+fn system_weights() -> SystemWeights {
     use AtsSystemName::*;
     vec![
         (Workday, "popular", [("contact", 1.2), ("sections", 1.0), ("skills", 0.9), ("length", 0.6), ("formatting", 0.8), ("emailformat", 0.5), ("seniority", 0.6)]),

@@ -7,7 +7,6 @@
 ///
 /// JS `charCodeAt` yields UTF-16 code units, so the scan is over UTF-16 units,
 /// not bytes — non-ASCII text hashes identically in both implementations.
-
 const DIGITS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 
 pub fn hash_string(s: &str) -> String {
@@ -40,7 +39,7 @@ pub fn unique_id(prefix: &str) -> String {
         .unwrap_or(0);
     // Mix the counter of the process so two calls in the same nanosecond differ.
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let raw = (nanos as u64) ^ (seq as u64).wrapping_mul(0x9e3779b97f4a7c15);
+    let raw = (nanos as u64) ^ seq.wrapping_mul(0x9e3779b97f4a7c15);
     format!("{prefix}{}", to_base36_u64(raw))
 }
 

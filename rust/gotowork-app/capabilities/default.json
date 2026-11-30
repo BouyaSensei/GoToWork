@@ -1,10 +1,10 @@
 {
   "identifier": "default",
-  "description": "Main window: shell (open links) and file dialog for CV import",
+  "description": "Main window: open links in the browser and file dialog for CV import",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "shell:allow-open",
+    "opener:allow-open-url",
     "dialog:default"
   ]
 }

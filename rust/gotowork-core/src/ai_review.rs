@@ -9,7 +9,6 @@
 /// done about that: the answer is repaired (`extract_json` closes truncated
 /// structures), and when the first answer is unusable we show the model its own
 /// cut-off output and ask for a shorter one.
-
 use serde_json::Value;
 
 use crate::json_repair::extract_json;

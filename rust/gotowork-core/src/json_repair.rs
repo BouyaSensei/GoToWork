@@ -334,8 +334,8 @@ fn drop_dangling_key(s: &str) -> String {
         out = out[..idx].to_string();
     }
     let trimmed = out.trim_end();
-    if trimmed.ends_with(',') {
-        out = trimmed[..trimmed.len() - 1].to_string();
+    if let Some(stripped) = trimmed.strip_suffix(',') {
+        out = stripped.to_string();
     }
     out
 }

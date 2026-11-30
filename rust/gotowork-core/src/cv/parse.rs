@@ -57,7 +57,7 @@ pub fn parse_cv_file(path: &str) -> Result<ParsedCV, String> {
 }
 
 fn file_name(path: &str) -> String {
-    path.replace('\\', "/").split('/').last().unwrap_or(path).to_string()
+    path.replace('\\', "/").split('/').next_back().unwrap_or(path).to_string()
 }
 
 /// Parse known text into a structured CV. `source_file` is the display name.
@@ -120,9 +120,10 @@ fn first_match(text: &str, pattern: &str) -> Option<String> {
 /// A line that looks like "City, Country" near the top of the document.
 fn detect_location(text: &str) -> Option<String> {
     let re = Regex::new(r"^[A-ZÀ-Ý][\w'’-]+(,\s*[A-ZÀ-Ý][\w'’-]+)+$").unwrap();
+    let email = Regex::new(EMAIL_RE).unwrap();
     for line in text.lines().take(12) {
         let t = line.trim();
-        if t.chars().count() < 40 && re.is_match(t) && !Regex::new(EMAIL_RE).unwrap().is_match(t) {
+        if t.chars().count() < 40 && re.is_match(t) && !email.is_match(t) {
             return Some(t.to_string());
         }
     }
@@ -143,7 +144,7 @@ pub fn split_sections(text: &str) -> HashMap<String, String> {
             sections.insert(current.clone(), String::new());
             continue;
         }
-        let entry = sections.entry(current.clone()).or_insert_with(String::new);
+        let entry = sections.entry(current.clone()).or_default();
         entry.push_str(raw_line);
         entry.push('\n');
     }
@@ -209,17 +210,18 @@ fn detect_title(text: &str) -> Option<String> {
     // The first short, non-contact line is usually the title.
     let lines: Vec<String> = text.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
     let role = Regex::new(r"(?i)\b(developer|engineer|designer|analyst|manager|consultant|scientist|architect|devops)\b").unwrap();
+    let email = Regex::new(EMAIL_RE).unwrap();
+    let linkedin = Regex::new(LINKEDIN_RE).unwrap();
+    let phone = Regex::new(PHONE_RE).unwrap();
+    let section = Regex::new(r"(?i)^(summary|profile|experience|education|skills)").unwrap();
     for line in lines.iter().take(6) {
         if line.chars().count() > 40 {
             continue;
         }
-        if Regex::new(EMAIL_RE).unwrap().is_match(line)
-            || Regex::new(LINKEDIN_RE).unwrap().is_match(line)
-            || Regex::new(PHONE_RE).unwrap().is_match(line)
-        {
+        if email.is_match(line) || linkedin.is_match(line) || phone.is_match(line) {
             continue;
         }
-        if Regex::new(r"(?i)^(summary|profile|experience|education|skills)").unwrap().is_match(line) {
+        if section.is_match(line) {
             continue;
         }
         if role.is_match(line) {

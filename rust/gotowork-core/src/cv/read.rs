@@ -59,9 +59,7 @@ pub fn docx_xml_to_text(xml: &str) -> String {
                 .split(|c: char| !(c.is_ascii_alphanumeric() || c == ':' || c == '.'))
                 .next()
                 .unwrap_or("");
-            if name == "w:p" {
-                text.push('\n');
-            } else if name == "w:br" || name == "w:cr" {
+            if name == "w:p" || name == "w:br" || name == "w:cr" {
                 text.push('\n');
             } else if name == "w:tab" {
                 text.push(' ');
