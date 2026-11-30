@@ -12,6 +12,7 @@ import type {
   Application,
   CvHighlightOutcome,
   JobPosting,
+  JobSourceConfig,
   ParsedCV,
   ProviderConfig,
   ProviderHealth,
@@ -29,11 +30,15 @@ import { CV_AI_TIMEOUT_MS, analyzeCvWithAI } from './cv/aiReview';
 import { highlightCvWithAI } from './cv/aiHighlight';
 import { matchJobs } from './search/matcher';
 import { SearchRunManager } from './search/runManager';
+import { JobSource, FranceTravailJobSource, JsonApiJobSource, ManualJobSource, RssJobSource } from './search/sources';
 
 export interface AppServiceOptions {
   userDataDir: string;
   /** Called to push a search-run status update to the renderer. */
   onSearchStatus?: (run: SearchRun) => void;
+  /** Open a URL in the user's default browser (application link). Injected so
+   *  the service stays testable without Electron. */
+  openUrl?: (url: string) => Promise<void>;
 }
 
 interface PendingApproval {
@@ -193,19 +198,52 @@ export class AppService {
 
   /* ------------------------------ search --------------------------- */
 
+  listSources(): JobSourceConfig[] {
+    return this.store.get().jobSources;
+  }
+
+  async saveSource(source: JobSourceConfig): Promise<void> {
+    if (source.kind === 'france-travail' && (!source.clientId?.trim() || !source.clientSecret?.trim())) {
+      throw new Error('France Travail : le client ID et le secret sont requis (compte gratuit sur francetravail.io).');
+    }
+    await this.store.update((s) => {
+      const idx = s.jobSources.findIndex((x) => x.id === source.id);
+      if (idx >= 0) s.jobSources[idx] = source;
+      else s.jobSources.push(source);
+    });
+  }
+
+  async removeSource(id: string): Promise<void> {
+    await this.store.update((s) => {
+      s.jobSources = s.jobSources.filter((x) => x.id !== id);
+    });
+  }
+
+  /** Run a real search for the active mode.
+   *
+   *  Postings are fetched in the main process from every configured source —
+   *  the pasted manual blob plus each saved RSS/Atom feed — then scored
+   *  against the project CV (the one persisted on insert, or an explicit
+   *  override). The mode decides how far the run goes:
+   *    basic  → recommendations only
+   *    hybrid → approval gate per eligible job, then apply
+   *    total  → auto-apply every eligible job
+   */
   async runSearch(req: {
     mode: SearchMode;
     query: string;
-    postings?: JobPosting[];
+    /** Raw pasted postings (manual source). Parsed in the main process. */
+    manualBlob?: string;
     /** Optional CV override; defaults to the persisted project CV. */
     cv?: ParsedCV;
   }): Promise<SearchRun> {
-    const jobs = req.postings ?? [];
     const cv = req.cv ?? this.store.get().cv;
     if (!cv) throw new Error("Aucun CV enregistré — chargez-en un dans « Analyse CV ».");
 
-    // Holder so the approval callback can reference the manager before it is
-    // assigned (breaks the circular closure).
+    // Holder so the search callback can return the fetched jobs (filled below,
+    // before execute() runs it).
+    let jobs: JobPosting[] = [];
+
     const ref: { current: SearchRunManager | null } = { current: null };
     const manager = new SearchRunManager(req.query, req.mode, {
       search: async () => jobs,
@@ -216,10 +254,50 @@ export class AppService {
     });
     ref.current = manager;
 
-    // Compute matches with the full CV, then hand them to the manager.
-    const matches = matchJobs(cv, jobs, { mode: req.mode });
-    manager.setMatches(matches);
+    // Build the source list: manual blob + every saved feed (RSS/Atom, JSON API, France Travail).
+    const sources: JobSource[] = [];
+    if (req.manualBlob && req.manualBlob.trim()) sources.push(new ManualJobSource(req.manualBlob));
+    for (const cfg of this.store.get().jobSources) {
+      if (cfg.kind === 'france-travail') {
+        sources.push(new FranceTravailJobSource(cfg.clientId ?? '', cfg.clientSecret ?? '', cfg.label));
+      } else if (cfg.kind === 'json') {
+        sources.push(new JsonApiJobSource(cfg.url, cfg.label));
+      } else {
+        sources.push(new RssJobSource(cfg.url, cfg.label));
+      }
+    }
 
+    if (sources.length === 0) {
+      return manager.fail(
+        "Aucune source d'offres : collez des offres ci-dessus ou ajoutez un flux (RSS/API JSON/France Travail)."
+      );
+    }
+
+    // Fetch every source in parallel; one dead feed must not kill the run.
+    const settled = await Promise.allSettled(sources.map((s) => s.search(req.query)));
+    const collected: JobPosting[] = [];
+    settled.forEach((res, i) => {
+      const label = sources[i].label;
+      if (res.status === 'fulfilled') {
+        collected.push(...res.value);
+        manager.addLog('success', `Source « ${label} » : ${res.value.length} offre(s).`);
+      } else {
+        const msg = res.reason instanceof Error ? res.reason.message : String(res.reason);
+        manager.addLog('warn', `Source « ${label} » indisponible : ${msg}`);
+      }
+    });
+
+    // De-duplicate (same URL, or same title+company when no URL).
+    const seen = new Set<string>();
+    jobs = collected.filter((j) => {
+      const key = (j.url && j.url !== '#' ? j.url : `${j.title}|${j.company}`).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    // Score against the CV, then let the mode drive the run.
+    manager.setMatches(matchJobs(cv, jobs, { mode: req.mode }));
     this.activeRun = manager;
     return manager.execute();
   }
@@ -245,8 +323,9 @@ export class AppService {
     }
   }
 
-  /** Create an application record. Real web automation would live here; for
-   *  now we record the intent and return a submitted application. */
+  /** Record the application and open the posting's application page in the
+   *  user's browser — the operational "apply" step without bot-walled site
+   *  automation. The record lands in the project history either way. */
   private async applyToJob(job: JobPosting): Promise<Application> {
     const app: Application = {
       id: randomUUID(),
@@ -260,6 +339,13 @@ export class AppService {
     await this.store.update((s) => {
       s.applicationHistory.unshift(app);
     });
+    if (job.url && /^https?:\/\//i.test(job.url) && this.opts.openUrl) {
+      try {
+        await this.opts.openUrl(job.url);
+      } catch {
+        // Opening the browser is best-effort; the application is recorded.
+      }
+    }
     return app;
   }
 

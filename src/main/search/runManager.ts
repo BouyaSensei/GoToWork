@@ -41,6 +41,7 @@ export class SearchRunManager {
       query,
       createdAt: Date.now(),
       status: 'idle',
+      jobs: [],
       results: [],
       appliedJobIds: [],
       log: []
@@ -63,7 +64,25 @@ export class SearchRunManager {
 
   private emit(): void {
     // Structural clone so the renderer gets a stable snapshot.
-    this.cb.onStatus?.({ ...this.run, results: [...this.run.results], log: [...this.run.log] });
+    this.cb.onStatus?.({
+      ...this.run,
+      jobs: [...this.run.jobs],
+      results: [...this.run.results],
+      log: [...this.run.log]
+    });
+  }
+
+  /** Append an entry to the run journal (used by the service for per-source
+   *  fetch progress before/around execute()). */
+  addLog(level: LogEntry['level'], message: string): void {
+    this.log(level, message);
+  }
+
+  /** End the run in an error state without searching (e.g. no sources). */
+  fail(message: string): SearchRun {
+    this.log('error', message);
+    this.setStatus('error');
+    return this.run;
   }
 
   /** Execute the full run for the active mode. */
@@ -73,6 +92,7 @@ export class SearchRunManager {
       this.log('info', `Searching for "${this.run.query}" (mode: ${this.run.mode})…`);
 
       const jobs = await this.cb.search(this.run.query);
+      this.run.jobs = jobs;
       this.jobsById = new Map(jobs.map((j) => [j.id, j]));
       this.log('success', `Found ${jobs.length} candidate job(s).`);
 

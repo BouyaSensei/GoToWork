@@ -6,7 +6,7 @@
  * service + engines; this file only owns window lifecycle and IPC plumbing.
  */
 
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import path from 'node:path';
 import { AppService } from './service';
 import { IPC } from '../shared/ipc';
@@ -14,13 +14,15 @@ import type {
   AiReviewCvRequest,
   ChatAskRequest,
   HighlightCvRequest,
+  OpenExternalRequest,
   ParseCvRequest,
   PickFileRequest,
   ProfileSaveRequest,
   ProbeModelsRequest,
   ProviderHealthRequest,
   SaveCvRequest,
-  SearchRunRequest
+  SearchRunRequest,
+  SourceSaveRequest
 } from '../shared/ipc';
 
 let win: BrowserWindow | null = null;
@@ -94,6 +96,14 @@ function registerIpc(): void {
       service.respondApproval(payload.runId, payload.jobId, payload.approved)
   );
 
+  ipcMain.handle(IPC.sourceList, () => service.listSources());
+  ipcMain.handle(IPC.sourceSave, (_e, req: SourceSaveRequest) => service.saveSource(req.source));
+  ipcMain.handle(IPC.sourceRemove, (_e, id: string) => service.removeSource(id));
+
+  ipcMain.handle(IPC.openExternal, async (_e, req: OpenExternalRequest) => {
+    if (req.url && /^https?:\/\//i.test(req.url)) await shell.openExternal(req.url);
+  });
+
   ipcMain.handle(IPC.chatAsk, (_e, req: ChatAskRequest) =>
     service.chatAsk(req.message, req.context)
   );
@@ -105,7 +115,8 @@ app.whenReady().then(async () => {
     userDataDir: app.getPath('userData'),
     onSearchStatus: (run) => {
       if (win && !win.isDestroyed()) win.webContents.send(IPC.searchStatus, run);
-    }
+    },
+    openUrl: (url) => shell.openExternal(url)
   });
   await service.init();
   registerIpc();

@@ -38,6 +38,11 @@ const IPC = {
   searchRun: 'search:run',
   searchStatus: 'search:status',
   searchApprove: 'search:approve',
+  sourceList: 'source:list',
+  sourceSave: 'source:save',
+  sourceRemove: 'source:remove',
+
+  openExternal: 'shell:open-external',
 
   chatAsk: 'chat:ask',
   chatReset: 'chat:reset'
@@ -72,6 +77,11 @@ const api: GoToWorkApi = {
   },
   respondApproval: (runId, jobId, approved) =>
     ipcRenderer.invoke(IPC.searchApprove, { runId, jobId, approved }),
+  listSources: () => ipcRenderer.invoke(IPC.sourceList),
+  saveSource: (req) => ipcRenderer.invoke(IPC.sourceSave, req),
+  removeSource: (id) => ipcRenderer.invoke(IPC.sourceRemove, id),
+
+  openExternal: (req) => ipcRenderer.invoke(IPC.openExternal, req),
 
   chatAsk: (req) => ipcRenderer.invoke(IPC.chatAsk, req),
   chatReset: () => ipcRenderer.invoke(IPC.chatReset)

@@ -10,7 +10,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Application, ParsedCV, ProviderConfig, UserProfile } from '../shared/types';
+import type { Application, JobSourceConfig, ParsedCV, ProviderConfig, UserProfile } from '../shared/types';
 
 export interface AppState {
   version: 1;
@@ -22,6 +22,8 @@ export interface AppState {
   /** The project CV, persisted once the user inserts it — used by every view
    *  (search matching included) until explicitly ejected. */
   cv?: ParsedCV;
+  /** Configured job sources (RSS/Atom feeds) for real searches. */
+  jobSources: JobSourceConfig[];
 }
 
 const DEFAULT_PROFILE: UserProfile = {
@@ -79,7 +81,8 @@ export class Store {
       version: 1,
       providers: [],
       profile: { ...DEFAULT_PROFILE },
-      applicationHistory: []
+      applicationHistory: [],
+      jobSources: []
     };
   }
 
@@ -91,7 +94,8 @@ export class Store {
       activeProviderId: s.activeProviderId,
       profile: { ...DEFAULT_PROFILE, ...(s.profile ?? {}) },
       applicationHistory: s.applicationHistory ?? [],
-      cv: s.cv
+      cv: s.cv,
+      jobSources: s.jobSources ?? []
     };
   }
 }

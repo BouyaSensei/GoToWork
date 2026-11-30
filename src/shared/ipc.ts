@@ -10,7 +10,7 @@ import type {
   ChatTurn,
   CvAiOutcome,
   CvHighlightOutcome,
-  JobPosting,
+  JobSourceConfig,
   ParsedCV,
   ProviderConfig,
   ProviderHealth,
@@ -49,6 +49,12 @@ export const IPC = {
   searchRun: 'search:run',
   searchStatus: 'search:status', // main → renderer (progress push)
   searchApprove: 'search:approve', // renderer → main (hybrid approval reply)
+  sourceList: 'source:list',
+  sourceSave: 'source:save',
+  sourceRemove: 'source:remove',
+
+  // Shell
+  openExternal: 'shell:open-external',
 
   // Chatbot
   chatAsk: 'chat:ask',
@@ -94,11 +100,19 @@ export interface SaveCvRequest {
   cv: ParsedCV;
 }
 
+export interface SourceSaveRequest {
+  source: JobSourceConfig;
+}
+
+export interface OpenExternalRequest {
+  url: string;
+}
+
 export interface SearchRunRequest {
   mode: SearchMode;
   query: string;
-  /** Pre-parsed postings (from the manual source) if the user pasted them. */
-  postings?: JobPosting[];
+  /** Raw pasted postings (manual source), parsed in the main process. */
+  manualBlob?: string;
   /** Optional CV override; defaults to the persisted project CV. */
   cv?: ParsedCV;
 }
@@ -144,6 +158,12 @@ export interface GoToWorkApi {
   runSearch(req: SearchRunRequest): Promise<SearchRun>;
   onSearchStatus(cb: (run: SearchRun) => void): () => void;
   respondApproval(runId: string, jobId: string, approved: boolean): Promise<void>;
+  listSources(): Promise<JobSourceConfig[]>;
+  saveSource(req: SourceSaveRequest): Promise<void>;
+  removeSource(id: string): Promise<void>;
+
+  /** Open a URL in the user's default browser. */
+  openExternal(req: OpenExternalRequest): Promise<void>;
 
   chatAsk(req: ChatAskRequest): Promise<string>;
   chatReset(): Promise<void>;

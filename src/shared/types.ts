@@ -162,12 +162,32 @@ export interface MatchScore {
 
 export type SearchMode = 'basic' | 'hybrid' | 'total';
 
+/** Feed format of a job source: classic RSS/Atom XML, a public JSON jobs API,
+ *  or the France Travail (Pôle emploi) official API — the only operational
+ *  source of French job postings (no public FR RSS feed exists). */
+export type JobSourceKind = 'rss' | 'json' | 'france-travail';
+
+/** A configured job source persisted for the whole project. */
+export interface JobSourceConfig {
+  id: string;
+  label: string;
+  /** Feed/API URL. Empty for 'france-travail' sources (fixed endpoints). */
+  url: string;
+  /** Feed format. Absent on sources saved before JSON support → treated as 'rss'. */
+  kind?: JobSourceKind;
+  /** France Travail OAuth2 client credentials (free account at francetravail.io). */
+  clientId?: string;
+  clientSecret?: string;
+}
+
 export interface SearchRun {
   id: string;
   mode: SearchMode;
   query: string;
   createdAt: number;
   status: 'idle' | 'searching' | 'awaiting-approval' | 'applying' | 'done' | 'error';
+  /** The postings found during this run (for display next to the scores). */
+  jobs: JobPosting[];
   results: MatchScore[];
   appliedJobIds: string[];
   log: LogEntry[];

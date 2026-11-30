@@ -1,22 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { JobPosting, ParsedCV, SearchMode, SearchRun } from '@shared/types';
-import { parseManualPostings } from '@shared/manualPostings';
-
-function baseName(p: string): string {
-  return p.split(/[\\/]/).pop() ?? p;
-}
+import type { JobPosting, JobSourceConfig, JobSourceKind, MatchScore, ParsedCV, SearchMode, SearchRun } from '@shared/types';
+import { hashString } from '@shared/manualPostings';
 
 const MODES: { id: SearchMode; label: string; desc: string }[] = [
   { id: 'basic', label: 'Basique', desc: 'Recommandations uniquement, aucune auto-candidature.' },
   { id: 'hybrid', label: 'Hybride', desc: 'Jusqu’au lien de candidature, avec votre validation.' },
-  { id: 'total', label: 'Total', desc: 'Automatisation complète du process A→Z.' }
+  { id: 'total', label: 'Total', desc: 'Candidature automatique sur chaque offre éligible.' }
 ];
+
+/** One-click sources verified to work (no API key). France Travail needs a
+ *  free account: its button pre-fills the form instead of saving directly. */
+const PRESETS: { label: string; url: string; kind: JobSourceKind }[] = [
+  { label: 'RemoteOK', url: 'https://remoteok.com/api', kind: 'json' },
+  { label: 'Remotive', url: 'https://remotive.com/api/remote-jobs?limit=100', kind: 'json' },
+  { label: 'WeWorkRemotely (dev)', url: 'https://weworkremotely.com/categories/remote-programming-jobs.rss', kind: 'rss' },
+  { label: 'France Travail (Pôle emploi)', url: '', kind: 'france-travail' }
+];
+
+function baseName(p: string): string {
+  return p.split(/[\\/]/).pop() ?? p;
+}
 
 export default function JobSearch() {
   const [mode, setMode] = useState<SearchMode>('basic');
   const [query, setQuery] = useState('');
   const [blob, setBlob] = useState('');
   const [cv, setCv] = useState<ParsedCV | null>(null);
+  const [sources, setSources] = useState<JobSourceConfig[]>([]);
+  const [newLabel, setNewLabel] = useState('');
+  const [newUrl, setNewUrl] = useState('');
+  const [newKind, setNewKind] = useState<JobSourceKind>('rss');
+  const [newClientId, setNewClientId] = useState('');
+  const [newClientSecret, setNewClientSecret] = useState('');
   const [run, setRun] = useState<SearchRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +40,7 @@ export default function JobSearch() {
   // reused by every search until explicitly ejected.
   useEffect(() => {
     void window.gotowork.getCv().then(setCv);
+    void window.gotowork.listSources().then(setSources);
   }, []);
 
   // Live status push from the main process.
@@ -49,6 +65,69 @@ export default function JobSearch() {
     setCv(null);
   }, []);
 
+  const addSource = useCallback(async () => {
+    if (newKind === 'france-travail') {
+      // France Travail: no URL — needs the OAuth2 client credentials only.
+      if (!newClientId.trim() || !newClientSecret.trim()) {
+        setError('France Travail : collez le client ID et le secret (compte gratuit sur francetravail.io).');
+        return;
+      }
+      const label = newLabel.trim() || 'France Travail (Pôle emploi)';
+      const source: JobSourceConfig = {
+        id: `src_${hashString('ft_' + newClientId.trim())}`,
+        label,
+        url: '',
+        kind: 'france-travail',
+        clientId: newClientId.trim(),
+        clientSecret: newClientSecret.trim()
+      };
+      setError(null);
+      await window.gotowork.saveSource({ source });
+      setSources(await window.gotowork.listSources());
+      setNewLabel('');
+      setNewClientId('');
+      setNewClientSecret('');
+      return;
+    }
+    const url = newUrl.trim();
+    if (!/^https?:\/\/.+/i.test(url)) {
+      setError('URL de flux invalide (http:// ou https://).');
+      return;
+    }
+    setError(null);
+    let label = newLabel.trim();
+    if (!label) {
+      try {
+        label = new URL(url).hostname;
+      } catch {
+        label = newKind === 'json' ? 'API JSON' : 'Flux RSS';
+      }
+    }
+    const source: JobSourceConfig = { id: `src_${hashString(url)}`, label, url, kind: newKind };
+    await window.gotowork.saveSource({ source });
+    setSources(await window.gotowork.listSources());
+    setNewLabel('');
+    setNewUrl('');
+  }, [newLabel, newUrl, newKind, newClientId, newClientSecret]);
+
+  const addPreset = useCallback(async (p: { label: string; url: string; kind: JobSourceKind }) => {
+    setError(null);
+    if (p.kind === 'france-travail') {
+      // Needs credentials — pre-fill the form and let the user paste them.
+      setNewKind('france-travail');
+      setNewLabel(p.label);
+      return;
+    }
+    const source: JobSourceConfig = { id: `src_${hashString(p.url)}`, label: p.label, url: p.url, kind: p.kind };
+    await window.gotowork.saveSource({ source });
+    setSources(await window.gotowork.listSources());
+  }, []);
+
+  const removeSource = useCallback(async (id: string) => {
+    await window.gotowork.removeSource(id);
+    setSources(await window.gotowork.listSources());
+  }, []);
+
   const start = useCallback(async () => {
     if (!cv) {
       setError('Chargez d’abord votre CV (il sera conservé pour tout le projet).');
@@ -57,12 +136,12 @@ export default function JobSearch() {
     setBusy(true);
     setError(null);
     try {
-      const postings: JobPosting[] = blob.trim() ? parseManualPostings(blob) : [];
+      // The main process fetches every source (pasted blob + RSS/JSON APIs),
+      // scores against the persisted CV, and drives the run per mode.
       const result = await window.gotowork.runSearch({
         mode,
         query: query || 'recherche',
-        postings,
-        cv
+        manualBlob: blob.trim() ? blob : undefined
       });
       setRun(result);
     } catch (e) {
@@ -109,6 +188,115 @@ export default function JobSearch() {
           </div>
         </div>
 
+        {/* ------------------------------ sources --------------------- */}
+        <div className="card">
+          <div className="row spread">
+            <div>
+              <div className="card-title">Sources d’offres</div>
+              <div className="card-hint">Flux RSS/Atom et API JSON interrogés à chaque recherche, en plus des offres collées ci-dessous.</div>
+            </div>
+          </div>
+
+          <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+            <span className="muted" style={{ fontSize: 12.5 }}>Prêts à l’emploi :</span>
+            {PRESETS.map((p) => {
+              const added = p.kind === 'france-travail'
+                ? sources.some((x) => x.kind === 'france-travail')
+                : sources.some((x) => x.url === p.url);
+              return (
+                <button
+                  key={p.url}
+                  className="btn"
+                  style={{ fontSize: 12.5, padding: '4px 10px' }}
+                  disabled={added}
+                  onClick={() => void addPreset(p)}
+                >
+                  {added ? `✓ ${p.label}` : `+ ${p.label}`}
+                </button>
+              );
+            })}
+          </div>
+
+          {sources.length === 0 ? (
+            <div className="hint" style={{ marginBottom: 12 }}>Aucun flux enregistré.</div>
+          ) : (
+            <div style={{ marginBottom: 12 }}>
+              {sources.map((s) => (
+                <div key={s.id} className="row spread" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+                  <div>
+                    <span style={{ fontSize: 13.5 }}>{s.label}</span>{' '}
+                    <span className="badge" style={{ fontSize: 10.5, verticalAlign: 'middle' }}>
+                      {(s.kind ?? 'rss').toUpperCase()}
+                    </span>{' '}
+                    {s.url ? (
+                      <span className="muted mono" style={{ fontSize: 12 }}>{s.url}</span>
+                    ) : (
+                      <span className="muted" style={{ fontSize: 12 }}>API officielle — identifiants enregistrés</span>
+                    )}
+                  </div>
+                  <button className="btn" onClick={() => void removeSource(s.id)}>Retirer</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+            <select
+              className="field"
+              style={{ width: 170, flexShrink: 0 }}
+              value={newKind}
+              onChange={(e) => setNewKind(e.target.value as JobSourceKind)}
+            >
+              <option value="rss">Flux RSS/Atom</option>
+              <option value="json">API JSON</option>
+              <option value="france-travail">France Travail (FR)</option>
+            </select>
+            {newKind === 'france-travail' ? (
+              <>
+                <input
+                  className="field"
+                  style={{ flex: 1 }}
+                  value={newClientId}
+                  onChange={(e) => setNewClientId(e.target.value)}
+                  placeholder="Client ID (francetravail.io)"
+                />
+                <input
+                  className="field"
+                  style={{ flex: 1 }}
+                  type="password"
+                  value={newClientSecret}
+                  onChange={(e) => setNewClientSecret(e.target.value)}
+                  placeholder="Client secret"
+                />
+              </>
+            ) : (
+              <input
+                className="field"
+                style={{ flex: 1 }}
+                value={newUrl}
+                onChange={(e) => setNewUrl(e.target.value)}
+                placeholder={newKind === 'json' ? 'https://exemple.com/api-offres' : 'https://exemple.com/flux-offres.xml'}
+              />
+            )}
+          </div>
+          {newKind === 'france-travail' && (
+            <div className="hint" style={{ marginBottom: 8 }}>
+              Compte gratuit sur francetravail.io → créer une application (scope « api_offresdemploiv2 ») →
+              copier le client ID et le secret. Toutes les offres d’emploi de France, en temps réel.
+            </div>
+          )}
+          <div className="grid-2">
+            <input
+              className="field"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="Nom (optionnel)"
+            />
+            <button className="btn" onClick={() => void addSource()}>Ajouter</button>
+          </div>
+        </div>
+
+        {/* ------------------------------ search ---------------------- */}
         <div className="card">
           <div className="card-title">Mode de recherche</div>
           <div className="card-hint">Choisissez jusqu’où l’outil va tout seul.</div>
@@ -129,13 +317,13 @@ export default function JobSearch() {
           <label className="lbl">Requête (poste, ville, mots-clés)</label>
           <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ex: développeur frontend React, Paris, remote" />
 
-          <label className="lbl">Offres (coller ici — format : Titre | Société | Lieu | URL, une par bloc)</label>
+          <label className="lbl">Offres collées (format : Titre | Société | Lieu | URL, une par bloc)</label>
           <textarea
             className="field"
             value={blob}
             onChange={(e) => setBlob(e.target.value)}
             placeholder={'Senior Frontend Dev | Acme Corp | Paris | https://…\nReact, TypeScript, 5 ans d’expérience…\n\nJunior Backend | StartupX | Remote | https://…\nPython, FastAPI…'}
-            style={{ minHeight: 120 }}
+            style={{ minHeight: 100 }}
           />
 
           <div className="row mt">
@@ -163,12 +351,16 @@ function RunPanel({ run }: { run: SearchRun }) {
     error: 'Erreur'
   };
 
+  const jobsById = new Map(run.jobs.map((j) => [j.id, j]));
+
   return (
     <div className="card">
       <div className="row spread" style={{ marginBottom: 14 }}>
         <div>
           <div className="card-title">Résultats</div>
-          <div className="card-hint">{run.results.length} offre(s) · {run.appliedJobIds.length} candidature(s)</div>
+          <div className="card-hint">
+            {run.results.length} offre(s) · {run.appliedJobIds.length} candidature(s)
+          </div>
         </div>
         <span className={`badge ${run.status === 'done' ? 'ok' : run.status === 'error' ? 'bad' : 'warn'}`}>
           {statusLabel[run.status]}
@@ -203,11 +395,11 @@ function RunPanel({ run }: { run: SearchRun }) {
       )}
 
       {run.results.length === 0 ? (
-        <div className="empty">Aucune offre analysée. Collez des offres ci-dessus et relancez.</div>
+        <div className="empty">
+          {'Aucune offre trouvée. Ajoutez un flux RSS ou collez des offres ci-dessus, puis relancez.'}
+        </div>
       ) : (
-        run.results.map((m) => (
-          <JobResult key={m.jobId} match={m} />
-        ))
+        run.results.map((m) => <JobResult key={m.jobId} match={m} job={jobsById.get(m.jobId)} />)
       )}
 
       {run.log.length > 0 && (
@@ -228,33 +420,50 @@ function RunPanel({ run }: { run: SearchRun }) {
   );
 }
 
-function JobResult({ match }: { match: import('@shared/types').MatchScore }) {
+function JobResult({ match, job }: { match: MatchScore; job?: JobPosting }) {
   const scorePct = (match.score * 100).toFixed(0);
+  const hasUrl = !!job?.url && /^https?:\/\//i.test(job.url);
   return (
     <div className="job-card">
       <div className="job-head">
         <div>
-          <div className="job-title">Offre #{match.jobId.slice(-4)}</div>
-          <div className="job-co">Fit : {scorePct}% · seniorité effective {match.seniorityFit}</div>
+          <div className="job-title">{job?.title ?? `Offre #${match.jobId.slice(-4)}`}</div>
+          <div className="job-co">
+            {job ? `${job.company} · ${job.location}` : '—'}
+            {' · '}Fit : {scorePct}% · seniorité effective {match.seniorityFit}
+          </div>
         </div>
         <span className={`badge ${match.eligibleForAutoApply ? 'ok' : 'warn'}`}>
           {match.eligibleForAutoApply ? 'Éligible auto-candidature' : 'Non éligible'}
         </span>
       </div>
-      <div className="job-meta">
-        {match.skillMatches.slice(0, 8).map((s) => (
-          <span key={s} className="badge ok">{s}</span>
-        ))}
-        {match.skillGaps.slice(0, 4).map((s) => (
-          <span key={s} className="badge bad">{s}</span>
-        ))}
-      </div>
+
+      {(job?.remote || match.skillMatches.length > 0 || match.skillGaps.length > 0) && (
+        <div className="job-meta">
+          {job?.remote && <span className="badge">Remote</span>}
+          {match.skillMatches.slice(0, 8).map((s) => (
+            <span key={s} className="badge ok">{s}</span>
+          ))}
+          {match.skillGaps.slice(0, 4).map((s) => (
+            <span key={s} className="badge bad">{s}</span>
+          ))}
+        </div>
+      )}
+
       {match.reasons.length > 0 && (
         <ul className="job-reasons">
           {match.reasons.map((r, i) => (
             <li key={i}>{r}</li>
           ))}
         </ul>
+      )}
+
+      {hasUrl && (
+        <div className="row mt" style={{ marginTop: 12 }}>
+          <button className="btn" onClick={() => window.gotowork.openExternal({ url: job!.url })}>
+            Ouvrir l’offre
+          </button>
+        </div>
       )}
     </div>
   );
