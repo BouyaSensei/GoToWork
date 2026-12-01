@@ -87,3 +87,14 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Compétence `ui-from-zero` écrite (méthode + persona + script de contraste), deux invariants ajoutés à `spec-first-engineering`.
 - [ ] Frappe au clavier prouvée par l'automatisation (`Ctrl+K`, `Ctrl+Shift+T`, `Échap`) : refusée sur ce poste, donc non vérifiée.
 - [ ] `↑/↓` dans la liste des résultats (toujours manquant).
+
+## Deuxième passe d'ergonomie (ajoutée après la passe de design)
+
+- [x] `↑/↓` dans la liste des offres, les lignes sont des options nommées, `Entrée` ouvre l'offre ; la liste est atteignable par `Tab`, la ligne active a un cercle de focus visible. Les lignes sont exposées à l'accessibilité avec leur note (« Ingénieur TypeScript chez Helios Lab, note 85 sur 100 »).
+- [x] Le suivi des candidatures descend dans la colonne de travail, après les résultats. Le statut d'une candidature se change par une rangée de choix ; la commande `application_set_status` l'écrit dans le projet. Vérifié par test (`an_application_status_is_written_and_read_back`) et par l'application en cours d'exécution : le fichier d'état porte `Ingénieur React Senior -> interview`.
+- [x] Confort de lecture réglable (aéré / resserré), dans les réglages et dans la barre de commandes, persisté. Vérifié par la commande de palette à l'exécution.
+- [x] Rangées de zones géographiques (Paris, Île-de-France, Lyon, Télétravail, Berlin), la zone active est marquée.
+- [x] Le tiroir des réglages garde le clavier à l'intérieur et rend le focus ; l'adresse d'un modèle est validée à la frappe.
+- [x] Les états d'absence sont dessinés au-dessus de la cause et de l'action. Panneaux arrondis à ombre douce, nombres à chiffres alignés, barres de note en dégradé.
+- [x] Découverte d'automatisation écrite dans la compétence `ui-from-zero` : `aria-pressed` (rôle `switch`) est livrable par `toggle`, `role=radio` est refusé par la vérification de visibilité ; un `<select>` React ne se pilote pas par `set-value` ; une zone dans un conteneur qui défile n'est pas cliquable avant d'être amenée dans le champ de vision.
+- [ ] Frappe au clavier prouvée par l'automatisation : les lignes sont focalisables et nommées, `↑/↓` et `Entrée` ne sont pas livrables sur ce poste (`no verified keyboard focus`).
