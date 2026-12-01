@@ -110,3 +110,11 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Le copilote, surface vide, propose trois questions d'exemple cliquables. Vérifié : la question est envoyée, la réponse cite le nombre réel de candidatures.
 - [x] Découverte consignée dans la compétence : `set-value` refuse une valeur vide.
 - [ ] L'annonce `aria-live` n'est pas prouvée par une lecture d'écran (aucun lecteur d'écran sur ce poste) ; la présence des attributs est vérifiée dans l'arbre d'accessibilité par les noms des éléments.
+
+## Campagne réelle avec Scrapling (ajoutée le 1er décembre)
+
+- [x] `scripts/scrape_offres.py` : trois sites, format `JobPosting` de `gotowork-core`. LinkedIn sans compte (API d'invité, `location` en libellé, le `locationId` est ignoré), Indeed par page rendue, Welcome to the Jungle avec cookies de session.
+- [x] 30 offres réelles de Paris lues et notées dans l'application : 20 conservées par le filtre géographique, 20 résultats notés (100 à 43), aucune fausse positive. Consigné dans le rapport.
+- [ ] Welcome to the Jungle demande un compte : lien de connexion envoyé, le script attend un fichier de cookies.
+- [ ] Indeed : rendre la lecture par navigateur fiable (le client sans navigateur reçoit 403).
+- [ ] Le filtre géographique sur région (« Île-de-France ») est trop strict sur les données réelles : les communes proches sont rejetées. À traité comme une règle de zone, pas de sous-chaîne.
