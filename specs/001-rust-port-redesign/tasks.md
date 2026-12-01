@@ -98,3 +98,15 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Les états d'absence sont dessinés au-dessus de la cause et de l'action. Panneaux arrondis à ombre douce, nombres à chiffres alignés, barres de note en dégradé.
 - [x] Découverte d'automatisation écrite dans la compétence `ui-from-zero` : `aria-pressed` (rôle `switch`) est livrable par `toggle`, `role=radio` est refusé par la vérification de visibilité ; un `<select>` React ne se pilote pas par `set-value` ; une zone dans un conteneur qui défile n'est pas cliquable avant d'être amenée dans le champ de vision.
 - [ ] Frappe au clavier prouvée par l'automatisation : les lignes sont focalisables et nommées, `↑/↓` et `Entrée` ne sont pas livrables sur ce poste (`no verified keyboard focus`).
+
+## Troisième passe : règles lues dans la source de l'utilisateur
+
+- [x] Source lue (poste X via oEmbed + dépôt `nextlevelbuilder/ui-ux-pro-max-skill` : 194 règles, 80 styles, CSV par pile). Seuls les fichiers du dépôt n°1 ont été lus.
+- [x] Les états dynamiques sont annoncés (`aria-live="polite"`, `role="alert"`) : recherche, approbation, échec, nombre de résultats.
+- [x] Espacement des cibles adjacentes porté à 8 px (raccourcis de zone).
+- [x] Liste des offres paginée par morceaux de 40, avec un bouton qui dit « Afficher N offres de plus » et le nombre restant. Vérifié à l'exécution : 45 offres collées → 40 lignes, clic → 45 lignes.
+- [x] La note porte l'infobulle de sa composition (raison de la notation, compétences manquantes).
+- [x] Les actions de la première ouverture se nomment (« voir mon CV », « coller des offres », « lancer la recherche », « régler l'IA »).
+- [x] Le copilote, surface vide, propose trois questions d'exemple cliquables. Vérifié : la question est envoyée, la réponse cite le nombre réel de candidatures.
+- [x] Découverte consignée dans la compétence : `set-value` refuse une valeur vide.
+- [ ] L'annonce `aria-live` n'est pas prouvée par une lecture d'écran (aucun lecteur d'écran sur ce poste) ; la présence des attributs est vérifiée dans l'arbre d'accessibilité par les noms des éléments.
