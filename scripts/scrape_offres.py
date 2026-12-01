@@ -1,0 +1,193 @@
+#!/usr/bin/env python
+"""Cherche des offres d'emploi réelles et écrit le format de GoToWork.
+
+Scrapling est utilisé pour les trois sites du marché français :
+  - linkedin : API publique d'invité (pas de compte)
+  - indeed   : page rendue par le navigateur (le site bloque le client sans navigateur)
+  - wttj     : Welcome to the Jungle (page de résultats, besoin d'une session)
+
+Sortie : JSON {title, company, location, url, description, source},
+compatible avec JobPosting côté Rust (gotowork-core).
+
+Usage :
+  python scripts/scrape_offres.py --site linkedin --query "react développeur" --location "Paris, France" --pages 2 --out offres.json
+  python scripts/scrape_offres.py --site wttj --query react --cookies cookies.json
+"""
+
+import argparse
+import json
+import re
+import sys
+import time
+
+from scrapling.fetchers import Fetcher, StealthyFetcher
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+HEADERS = {"User-Agent": UA, "Accept-Language": "fr"}
+
+
+def clean(text):
+    """Nettoyer le texte d'une carte : espace normalisée, pas de rewriting."""
+    if not text:
+        return ""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def fetch_get(url, tries=3):
+    """LinkedIn répond 429 après quelques requêtes : attendre et réessayer."""
+    r = None
+    for i in range(tries):
+        r = Fetcher.get(url, timeout=30000, headers=HEADERS)
+        if r.status != 429:
+            return r
+        time.sleep(12 * (i + 1))
+    return r
+
+
+def linkedin(query, location, pages=1):
+    """L'API d'invité de LinkedIn répond sans compte. `location` est un libellé, pas un geoId."""
+    rows = []
+    for page in range(pages):
+        url = (
+            "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?"
+            + f"keywords={query}&location={location}&start={page * 10}"
+        )
+        r = fetch_get(url)
+        if r.status != 200:
+            print(f"linkedin: page {page+1} -> {r.status}", file=sys.stderr)
+            continue
+        for card in r.css("li"):
+            links = [a.attrib.get("href") for a in card.css("a")]
+            texts = [clean(t.text) for t in card.css("::text") if t.text.strip()]
+            if len(texts) < 4:
+                continue
+            # la carte répète le titre, puis société, lieu, (mention d'embauche), ancienneté
+            title, company, loc = texts[0], texts[2], texts[3]
+            job_url = next((h for h in links if "/jobs/view/" in h), None)
+            if not job_url:
+                continue
+            rows.append({
+                "title": title,
+                "company": company,
+                "location": loc,
+                "url": job_url.split("?")[0],
+                "description": " ".join(t for t in texts[4:] if not re.match(r"^\d+ (day|week|month|year)", t)),
+                "source": "linkedin",
+            })
+        time.sleep(6)
+    return rows
+
+
+def linkedin_description(url):
+    """La page d'offre, servie sans compte, porte la description complète."""
+    r = fetch_get(url)
+    sel = r.css("div.job-description__container, .description__text, div#job-desc")
+    if not sel:
+        return ""
+    part = sel[0]
+    return clean(part.get_all_text(strip=True))[:4000]
+
+
+def indeed(query, location):
+    """Indeed se lit dans le navigateur rendu ; le client sans navigateur reçoit 403."""
+    url = f"https://fr.indeed.com/jobs?q={query}&l={location}&limit=50"
+    r = StealthyFetcher.fetch(
+        url,
+        timeout=120000,
+        headless=True,
+        network_idle=True,
+        extra_flags=["--disable-blink-features=AutomationControlled"],
+    )
+    if r.status != 200:
+        print(f"indeed: {r.status}", file=sys.stderr)
+        return []
+    rows = []
+    for card in r.css("div.cl-compact-job-card, div[data-bob='job-titled-brand-snippet'], div.jobSummary"):
+        links = [a.attrib.get("href") for a in card.css("a")]
+        texts = [clean(t.text) for t in card.css("::text") if t.text.strip()]
+        if not texts:
+            continue
+        job_url = next((h for h in links if "viewjob" in h), None)
+        if not job_url:
+            continue
+        rows.append({
+            "title": texts[0],
+            "company": texts[1] if len(texts) > 1 else "",
+            "location": location,
+            "url": "https://fr.indeed.com" + job_url if job_url.startswith("/") else job_url,
+            "description": " ".join(texts[2:])[:2000],
+            "source": "indeed",
+        })
+    return rows
+
+
+def wttj(query, cookies=None):
+    """Welcome to the Jungle renvoie la page de connexion sans session de candidat."""
+    url = f"https://www.welcometothejungle.com/fr/jobs?query={query}&page=1"
+    r = StealthyFetcher.fetch(url, timeout=120000, headless=True, network_idle=True, cookies=cookies)
+    if r.status != 200:
+        print(f"wttj: {r.status}", file=sys.stderr)
+        return []
+    if "/authenticate/signin" in r.text:
+        print("wttj: la page demande une connexion -> https://www.welcometothejungle.com/fr/authenticate/signin", file=sys.stderr)
+        return []
+    rows = []
+    for card in r.css("article, [data-testid*='job']"):
+        links = [a.attrib.get("href") for a in card.css("a")]
+        texts = [clean(t.text) for t in card.css("::text") if t.text.strip()]
+        if not texts:
+            continue
+        job_url = next((h for h in links if "/fr/companies/" in h), None)
+        if not job_url:
+            continue
+        rows.append({
+            "title": texts[0],
+            "company": texts[1] if len(texts) > 1 else "",
+            "location": location_of(texts),
+            "url": "https://www.welcometothejungle.com" + job_url if job_url.startswith("/") else job_url,
+            "description": " ".join(texts[2:])[:2000],
+            "source": "wttj",
+        })
+    return rows
+
+
+def location_of(texts):
+    known = ["Paris", "Île-de-France", "Lyon", "Bordeaux", "Toulouse", "Lille", "Nantes", "Remote", "Télétravail"]
+    for t in texts:
+        for k in known:
+            if k.lower() in t.lower():
+                return t
+    return ""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--site", required=True, choices=["linkedin", "indeed", "wttj"])
+    ap.add_argument("--query", default="react développeur")
+    ap.add_argument("--location", default="Paris, France")
+    ap.add_argument("--pages", type=int, default=1)
+    ap.add_argument("--cookies", help="fichier JSON de cookies (nom -> valeur) pour wttj")
+    ap.add_argument("--full", action="store_true", help="compléter la description depuis la page d'offre")
+    ap.add_argument("--out", default="offres.json")
+    a = ap.parse_args()
+
+    cookies = json.load(open(a.cookies, encoding="utf-8")) if a.cookies else None
+    if a.site == "linkedin":
+        rows = linkedin(a.query, a.location, a.pages)
+        if a.full:
+            for r in rows:
+                d = linkedin_description(r["url"])
+                if d:
+                    r["description"] = d
+                time.sleep(1.5)
+    elif a.site == "indeed":
+        rows = indeed(a.query, a.location)
+    else:
+        rows = wttj(a.query, cookies)
+
+    json.dump(rows, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"{a.site}: {len(rows)} offre(s) -> {a.out}")
+
+
+if __name__ == "__main__":
+    main()
