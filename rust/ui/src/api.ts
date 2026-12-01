@@ -57,6 +57,8 @@ export const api = {
   sourceRemove: (id: string) => invoke('source_remove', { id }) as Promise<void>,
 
   applications: () => invoke('applications_list') as Promise<import('./bindings').Application[]>,
+  setApplicationStatus: (id: string, status: import('./bindings').ApplicationStatus) =>
+    invoke('application_set_status', { id, status }) as Promise<import('./bindings').Application>,
   openExternal: (url: string) => invoke('open_external', { url }) as Promise<void>,
 
   chatAsk: (message: string, context: ChatContext) =>

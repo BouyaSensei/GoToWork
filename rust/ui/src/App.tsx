@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { api } from './api';
 import type {
-  Application, ChatContext, ChatMessage, CvAiOutcome, CvHighlight, CvHighlightOutcome,
+  Application, ApplicationStatus, ChatContext, ChatMessage, CvAiOutcome, CvHighlight, CvHighlightOutcome,
   JobPosting, JobSourceConfig, MatchScore, ParsedCV, ProviderConfig, ProviderHealth,
   SearchMode, SearchRun, UserProfile,
 } from './bindings';
@@ -19,7 +19,7 @@ const APP_STATUS_LABEL: Record<string, string> = {
 };
 const MODE_LABEL: Record<string, string> = {
   basic: 'Recommandations seules',
-  hybrid: 'Envoi après votre accord',
+  hybrid: 'Envoi après accord',
   total: 'Envoi automatique',
 };
 const MODE_HINT: Record<string, string> = {
@@ -32,6 +32,52 @@ const MODE_TECH: Record<string, string> = {
   hybrid: 'Envoi proposé à partir d’une correspondance de 50 %, avec au plus un cran d’écart de séniorité.',
   total: 'Envoi automatique à partir de 65 %, sans aucun écart de séniorité.',
 };
+
+const PRESETS = [
+  { label: 'Paris', country: 'France', region: 'Paris' },
+  { label: 'Île-de-France', country: 'France', region: 'Île-de-France' },
+  { label: 'Lyon', country: 'France', region: 'Lyon' },
+  { label: 'Télétravail', country: '', region: 'télétravail' },
+  { label: 'Berlin', country: 'Allemagne', region: 'Berlin' },
+];
+
+function isUrl(v: string) { return /^https?:\/\//.test(v.trim()); }
+
+/** Le tiroir et la palette gardent le clavier à l'intérieur, puis rendent le focus à l'élément qui les a ouverts. */
+function useTrap(ref: RefObject<HTMLElement | null>, active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const node = ref.current;
+    const items = () => Array.from(node?.querySelectorAll<HTMLElement>('button, input, select, textarea, [href]') ?? []);
+    items()[0]?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const list = items();
+      if (list.length === 0) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    };
+    node?.addEventListener('keydown', onKey);
+    return () => { node?.removeEventListener('keydown', onKey); prev?.focus(); };
+  }, [active, ref]);
+}
+
+function Mark({ kind }: { kind: 'cv' | 'source' | 'track' }) {
+  // l'absence se dessine dans la même teinte que le reste de l'interface
+  const paths = {
+    cv: 'M8 3h10l6 6v12H8z M18 9h-6 M11 15l10-8',
+    source: 'M6 8h20 M6 14h14 M6 20h8',
+    track: 'M7 6h18 M7 12h12 M7 18h6 M21 18l3 3 3-3',
+  };
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden role="presentation">
+      <path d={paths[kind]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 type Action = { id: string; label: string; hint?: string; run: () => void };
 
@@ -97,9 +143,19 @@ export default function App() {
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [newSource, setNewSource] = useState({ label: '', url: '', kind: 'rss' as string });
   const [newProvider, setNewProvider] = useState({ label: '', baseUrl: '', model: '', apiKey: '' });
+  const [density, setDensity] = useState<string>(() => localStorage.getItem('gtw-density') ?? 'airy');
 
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const commandRef = useRef<HTMLInputElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
+
+  useTrap(drawerRef, settingsOpen);
+
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+    localStorage.setItem('gtw-density', density);
+  }, [density]);
 
   useEffect(() => {
     void (async () => {
@@ -112,7 +168,7 @@ export default function App() {
       const active = await api.providerList();
       setActiveId(active.find((p) => p.enabled)?.id ?? null);
     })();
-    const offStatus = api.onSearchStatus((r) => { setRun(r); });
+    const offStatus = api.onSearchStatus((r) => { rowRefs.current = []; setRun(r); });
     const offApproval = api.onSearchApproval((a) => {
       setRun((prev) => (prev ? { ...prev, pendingApproval: { jobId: a.jobId, title: a.title, company: a.company } } : prev));
     });
@@ -152,8 +208,11 @@ export default function App() {
     { id: 'cv', label: 'Choisir un fichier de CV', run: () => void pickCv() },
     { id: 'ai', label: 'Relire le CV avec l’IA', run: () => void reviewCv() },
     { id: 'offers', label: 'Ajouter une source d’offres', run: () => focus('sources') },
+    { id: 'track', label: 'Aller aux candidatures', run: () => focus('applications') },
     { id: 'chat', label: 'Poser une question au copilote', hint: 'Ctrl+K', run: () => { setCopilotOpen(true); focus('chat'); } },
     { id: 'settings', label: 'Ouvrir les réglages', hint: 'Ctrl+,', run: () => setSettingsOpen(true) },
+    { id: 'theme', label: `Basculer en thème ${theme === 'light' ? 'sombre' : 'clair'}`, hint: 'Ctrl+Shift+T', run: toggleTheme },
+    { id: 'density', label: `Mettre l’interface ${density === 'airy' ? 'resserrée' : 'aérée'}`, run: () => setDensity(density === 'airy' ? 'compact' : 'airy') },
     { id: 'clear', label: 'Retirer le CV du projet', run: async () => { await api.cvClear(); setCv(null); setAi(null); setHighlights(null); } },
   ].filter((a) => {
     if (a.id === 'search') return searchReady;
@@ -351,6 +410,7 @@ export default function App() {
             </>
           ) : (
             <div className="state">
+              <Mark kind="cv" />
               <h3>Pas de CV dans ce projet</h3>
               <p>Le CV reste sur votre machine. Il n’est envoyé à l’IA que si vous demandez une relecture.</p>
               <button className="primary" onClick={() => void pickCv()}>Choisir un fichier (.pdf, .docx, .txt, .md)</button>
@@ -397,31 +457,14 @@ export default function App() {
             }}>Ajouter</button>
           </div>
           {sources.length === 0 && (
-            <p className="meta">Sans source, coller des offres dans la zone de recherche suffit pour une campagne.</p>
+            <div className="state">
+              <Mark kind="source" />
+              <h3>Aucune source d’offres</h3>
+              <p>Coller des offres dans la zone de recherche suffit pour une campagne. Une source reste entre les campagnes.</p>
+            </div>
           )}
         </section>
 
-        <section className="card" id="applications">
-          <p className="eyebrow"><b>4</b> · Candidatures ({applications.length})</p>
-          {applications.length === 0 ? (
-            <div className="state">
-              <h3>Aucune candidature</h3>
-              <p>Elles apparaîtront ici, avec le lien de l’offre. En mode « envoi après votre accord », elles n’apparaissent qu’après votre accord.</p>
-            </div>
-          ) : (
-            <ul className="rowlist">
-              {applications.map((a) => (
-                <li key={a.id}>
-                  {a.jobTitle} · {a.company}<br />
-                  <span className="meta">{APP_STATUS_LABEL[a.status] ?? a.status} · {a.submittedAt ? new Date(Number(a.submittedAt)).toLocaleDateString('fr-FR') : ''}</span>
-                  <div className="row-actions">
-                    <button className="small ghost" onClick={() => void api.openExternal(a.url)}>Voir l’offre</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </nav>
 
       <main className="surface">
@@ -446,6 +489,11 @@ export default function App() {
               <label htmlFor="region">Région / ville</label>
               <input id="region" value={region} onChange={(e) => setRegion(e.target.value)} style={{ width: 120 }} />
             </div>
+          </div>
+          <div className="chips" aria-label="Zone géographique habituelle">
+            {PRESETS.map((p) => (
+              <button key={p.label} className="chip" data-on={p.region === region ? 'yes' : 'no'} onClick={() => { setCountry(p.country); setRegion(p.region); }}>{p.label}</button>
+            ))}
           </div>
           <p className="meta" style={{ marginTop: 'var(--s2)' }}>{MODE_HINT[mode]}</p>
           <details>
@@ -525,11 +573,31 @@ export default function App() {
                     <option value="company">la société</option>
                   </select>
                 </div>
-                <ul className="results">
-                  {ordered.map((score: MatchScore) => {
+                <ul
+                  className="results"
+                  role="listbox"
+                  aria-label="Offres classées"
+                  onKeyDown={(e) => {
+                    const rows = rowRefs.current.filter(Boolean) as HTMLLIElement[];
+                    const at = rows.indexOf(document.activeElement as HTMLLIElement);
+                    if (e.key === 'ArrowDown') { e.preventDefault(); rows[Math.min(at + 1, rows.length - 1)]?.focus(); }
+                    if (e.key === 'ArrowUp') { e.preventDefault(); rows[Math.max(at - 1, 0)]?.focus(); }
+                    if (e.key === 'Enter' && at >= 0) { e.preventDefault(); const url = rows[at].dataset.url; if (url) void api.openExternal(url); }
+                  }}
+                >
+                  {ordered.map((score: MatchScore, i: number) => {
                     const job = jobsById.get(score.jobId);
                     return (
-                      <li className="result" key={score.jobId}>
+                      <li
+                        className="result"
+                        key={score.jobId}
+                        role="option"
+                        aria-selected={i === 0}
+                        tabIndex={0}
+                        ref={(el) => { rowRefs.current[i] = el; }}
+                        data-url={job?.url}
+                        aria-label={`${job?.title} chez ${job?.company}, note ${Math.round(score.score * 100)} sur 100`}
+                      >
                         <div>
                           <h4>{job?.title}</h4>
                           <p className="meta">{job?.company} · {job?.location} · {job?.source}</p>
@@ -554,6 +622,42 @@ export default function App() {
             )}
           </section>
         )}
+
+        <section className="card" id="applications">
+          <p className="eyebrow"><b>4</b> · Candidatures ({applications.length})</p>
+          {applications.length === 0 ? (
+            <div className="state">
+              <Mark kind="track" />
+              <h3>Aucune candidature</h3>
+              <p>Elles apparaîtront ici, avec le lien de l’offre. En mode « envoi après votre accord », elles n’apparaissent qu’après votre accord.</p>
+            </div>
+          ) : (
+            <ul className="rowlist">
+              {applications.map((a) => (
+                <li key={a.id}>
+                  {a.jobTitle} · {a.company}<br />
+                  <span className="meta">{a.submittedAt ? new Date(Number(a.submittedAt)).toLocaleDateString('fr-FR') : ''}</span>
+                  <div className="row-actions">
+                    <div className="chips" aria-label={`Statut de la candidature ${a.jobTitle}`}>
+                      {Object.entries(APP_STATUS_LABEL).map(([k, v]) => (
+                        <button
+                          key={k}
+                          className="chip"
+                          aria-pressed={a.status === k}
+                          onClick={async () => {
+                            const updated = await api.setApplicationStatus(a.id, k as ApplicationStatus);
+                            setApplications((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+                          }}
+                        >{v}</button>
+                      ))}
+                    </div>
+                    <button className="small ghost" onClick={() => void api.openExternal(a.url)}>Voir l’offre</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {ai && (
           <section className="card" id="review">
@@ -596,7 +700,7 @@ export default function App() {
       {settingsOpen && (
         <>
           <div className="scrim" onClick={() => setSettingsOpen(false)} />
-          <section className="drawer" aria-label="Réglages">
+          <section className="drawer" ref={drawerRef} aria-label="Réglages">
             <h2>Réglages</h2>
             <button className="ghost small" onClick={() => setSettingsOpen(false)}>Fermer <kbd>Échap</kbd></button>
             <div className="field" style={{ marginTop: 'var(--s3)' }}>
@@ -609,6 +713,12 @@ export default function App() {
             </div>
             <div className="row-actions">
               <button className="primary small" onClick={async () => { if (profile) { await api.profileSave(profile); } }}>Enregistrer</button>
+            </div>
+
+            <p className="eyebrow" style={{ marginTop: 'var(--s4)' }}>Confort de lecture</p>
+            <div className="seg" role="radiogroup" aria-label="Densité de l’interface">
+              <button className="radio" role="radio" aria-checked={density === 'airy'} onClick={() => setDensity('airy')}>Aéré</button>
+              <button className="radio" role="radio" aria-checked={density === 'compact'} onClick={() => setDensity('compact')}>Resserré</button>
             </div>
 
             <p className="eyebrow" style={{ marginTop: 'var(--s4)' }}>IA</p>
@@ -638,14 +748,17 @@ export default function App() {
             </div>
             <div className="field" style={{ marginTop: 'var(--s2)' }}>
               <label htmlFor="p-url">Adresse (base OpenAI-compatible)</label>
-              <input id="p-url" value={newProvider.baseUrl} onChange={(e) => setNewProvider({ ...newProvider, baseUrl: e.target.value })} placeholder="http://localhost:8090/v1" />
+              <input id="p-url" value={newProvider.baseUrl} onChange={(e) => setNewProvider({ ...newProvider, baseUrl: e.target.value })} placeholder="http://localhost:8090/v1" aria-invalid={!isUrl(newProvider.baseUrl) && newProvider.baseUrl.length > 0} />
+              {newProvider.baseUrl.length > 0 && !isUrl(newProvider.baseUrl) && (
+                <p className="note" role="alert">L’adresse doit commencer par http:// ou https://</p>
+              )}
             </div>
             <div className="field" style={{ marginTop: 'var(--s2)' }}>
               <label htmlFor="p-model">Modèle</label>
               <input id="p-model" value={newProvider.model} onChange={(e) => setNewProvider({ ...newProvider, model: e.target.value })} placeholder="swift-iq2_xs" />
             </div>
             <div className="row-actions" style={{ marginTop: 'var(--s2)' }}>
-              <button className="primary small" disabled={!newProvider.baseUrl.trim() || !newProvider.model.trim()} onClick={async () => {
+              <button className="primary small" disabled={!isUrl(newProvider.baseUrl) || !newProvider.model.trim()} onClick={async () => {
                 const provider: ProviderConfig = { id: `prov_${Date.now()}`, kind: 'openai-compatible', label: newProvider.label || newProvider.model, baseUrl: newProvider.baseUrl, model: newProvider.model, apiKey: newProvider.apiKey || null, enabled: true };
                 const probe = await api.providerProbeModels(provider);
                 if (!probe.reachable) { setHealth(probe); }
