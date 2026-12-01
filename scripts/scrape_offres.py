@@ -121,6 +121,31 @@ def indeed(query, location):
     return rows
 
 
+def wttj_session(query, profile, minutes=10):
+    """Session avec profil persistant : la connexion est gardée d'une campagne à l'autre.
+
+    Si la page de résultats renvoie la page de connexion, la fenêtre est ouverte
+    (headless=False) et on attend que l'utilisateur termine la connexion.
+    """
+    from scrapling.fetchers import StealthySession
+    signin = "https://www.welcometothejungle.com/fr/authenticate/signin?redirect=%2Ffr%2Fjobs"
+    url = f"https://www.welcometothejungle.com/fr/jobs?query={query}&page=1"
+    deadline = time.time() + minutes * 60
+    with StealthySession(headless=False, user_data_dir=profile, timeout=120000) as session:
+        r = session.fetch(url)
+        page = session.context.pages[-1]
+        if "authenticate/signin" in (page.url or ""):
+            print("wttj : connexion nécessaire — la page est ouverte, complétez-la", file=sys.stderr)
+            while time.time() < deadline and "jobs?query" not in page.url:
+                page.goto(url)
+                time.sleep(10)
+            if "jobs?query" not in page.url:
+                print("wttj : connexion non terminée dans le délai", file=sys.stderr)
+                return []
+            r = session.fetch(url)
+        return wttj_rows(r)
+
+
 def wttj(query, cookies=None):
     """Welcome to the Jungle renvoie la page de connexion sans session de candidat."""
     url = f"https://www.welcometothejungle.com/fr/jobs?query={query}&page=1"
@@ -131,6 +156,10 @@ def wttj(query, cookies=None):
     if "/authenticate/signin" in r.text:
         print("wttj: la page demande une connexion -> https://www.welcometothejungle.com/fr/authenticate/signin", file=sys.stderr)
         return []
+    return wttj_rows(r)
+
+
+def wttj_rows(r):
     rows = []
     for card in r.css("article, [data-testid*='job']"):
         links = [a.attrib.get("href") for a in card.css("a")]
@@ -167,11 +196,12 @@ def main():
     ap.add_argument("--location", default="Paris, France")
     ap.add_argument("--pages", type=int, default=1)
     ap.add_argument("--cookies", help="fichier JSON de cookies (nom -> valeur) pour wttj")
+    ap.add_argument("--profile", help="dossier de profil du navigateur pour garder la session wttj")
+    ap.add_argument("--minutes", type=int, default=10, help="délai pour terminer une connexion wttj")
     ap.add_argument("--full", action="store_true", help="compléter la description depuis la page d'offre")
     ap.add_argument("--out", default="offres.json")
     a = ap.parse_args()
 
-    cookies = json.load(open(a.cookies, encoding="utf-8")) if a.cookies else None
     if a.site == "linkedin":
         rows = linkedin(a.query, a.location, a.pages)
         if a.full:
@@ -182,8 +212,10 @@ def main():
                 time.sleep(1.5)
     elif a.site == "indeed":
         rows = indeed(a.query, a.location)
+    elif a.profile:
+        rows = wttj_session(a.query, a.profile, a.minutes)
     else:
-        rows = wttj(a.query, cookies)
+        rows = wttj(a.query, json.load(open(a.cookies, encoding="utf-8")) if a.cookies else None)
 
     json.dump(rows, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{a.site}: {len(rows)} offre(s) -> {a.out}")
