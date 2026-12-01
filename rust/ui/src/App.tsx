@@ -33,6 +33,9 @@ const MODE_TECH: Record<string, string> = {
   total: 'Envoi automatique à partir de 65 %, sans aucun écart de séniorité.',
 };
 
+// une liste longue se lit par morceaux : les premières offres, puis « afficher plus »
+const PAGE = 40;
+
 const PRESETS = [
   { label: 'Paris', country: 'France', region: 'Paris' },
   { label: 'Île-de-France', country: 'France', region: 'Île-de-France' },
@@ -135,6 +138,7 @@ export default function App() {
   const [region, setRegion] = useState('Paris');
   const [manualBlob, setManualBlob] = useState('');
   const [sort, setSort] = useState<'score' | 'title' | 'company'>('score');
+  const [shown, setShown] = useState(PAGE);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState<string>(() => localStorage.getItem('gtw-theme') ?? 'dark');
@@ -168,7 +172,7 @@ export default function App() {
       const active = await api.providerList();
       setActiveId(active.find((p) => p.enabled)?.id ?? null);
     })();
-    const offStatus = api.onSearchStatus((r) => { rowRefs.current = []; setRun(r); });
+    const offStatus = api.onSearchStatus((r) => { rowRefs.current = []; setShown(PAGE); setRun(r); });
     const offApproval = api.onSearchApproval((a) => {
       setRun((prev) => (prev ? { ...prev, pendingApproval: { jobId: a.jobId, title: a.title, company: a.company } } : prev));
     });
@@ -195,11 +199,14 @@ export default function App() {
     return list;
   }, [run, sort, jobsById]);
 
+  const visible = ordered.slice(0, shown);
+  const rest = ordered.length - visible.length;
+
   const steps = [
-    { id: 'cv', label: 'Choisissez votre CV', done: cvReady, target: 'cv' },
-    { id: 'offers', label: 'Donnez-lui des offres', done: offersReady, hint: 'collez-en, ou ajoutez une source', target: 'sources' },
-    { id: 'search', label: 'Lancez la recherche', done: run !== null, hint: 'il manque ' + (cvReady ? 'des offres' : 'un CV'), target: 'search' },
-    { id: 'ai', label: 'Connectez une IA', done: aiAvailable, hint: 'optionnel', target: 'settings' },
+    { id: 'cv', label: 'Choisissez votre CV', done: cvReady, target: 'cv', cta: 'voir mon CV', todo: 'choisir un fichier' },
+    { id: 'offers', label: 'Donnez-lui des offres', done: offersReady, hint: 'collez-en, ou ajoutez une source', target: 'sources', cta: 'voir les offres', todo: 'coller des offres' },
+    { id: 'search', label: 'Lancez la recherche', done: run !== null, hint: 'il manque ' + (cvReady ? 'des offres' : 'un CV'), target: 'search', cta: 'voir la recherche', todo: 'lancer la recherche' },
+    { id: 'ai', label: 'Connectez une IA', done: aiAvailable, hint: 'optionnel', target: 'settings', cta: 'voir les réglages', todo: 'régler l’IA' },
   ];
   const stepsDone = steps.filter((s) => s.done).length;
 
@@ -267,8 +274,8 @@ export default function App() {
     setBusy(null);
   }
 
-  async function sendChat() {
-    const message = chatDraft.trim();
+  async function sendChat(text?: string) {
+    const message = (text ?? chatDraft).trim();
     if (!message) return;
     setChat((c) => [...c, { role: 'user', content: message }]);
     setChatDraft('');
@@ -378,7 +385,7 @@ export default function App() {
               <li key={s.id} data-done={s.done ? 'yes' : 'todo'}>
                 <b>{s.label}</b>
                 <i>{s.done ? '' : s.hint ?? ''}</i>
-                <button className="small ghost" onClick={() => focus(s.target)}>{s.done ? 'voir' : 'faire'}</button>
+                <button className="small ghost" onClick={() => focus(s.target)}>{s.done ? s.cta : s.todo}</button>
               </li>
             ))}
           </ol>
@@ -515,7 +522,7 @@ export default function App() {
           </div>
 
           {busy === 'Recherche en cours…' && (
-            <div aria-label="Recherche en cours">
+            <div aria-label="Recherche en cours" aria-live="polite">
               {[0, 1, 2].map((i) => <div key={i} className="skeleton-row"><span className="skeleton" style={{ width: `${55 + i * 15}%` }} /></div>)}
             </div>
           )}
@@ -528,14 +535,14 @@ export default function App() {
           )}
 
           {busy && busy !== 'Recherche en cours…' && (
-            <div className="state fail">
+            <div className="state fail" role="alert">
               <h3>{busy}</h3>
               <p>Vérifiez l’adresse du modèle dans les réglages.</p>
             </div>
           )}
 
           {pending && (
-            <div className="state warn">
+            <div className="state warn" role="alert">
               <h3>GoToWork veut envoyer : {pending.title} chez {pending.company}</h3>
               <p>Rien n’est envoyé sans votre accord.</p>
               <div className="row-actions">
@@ -557,7 +564,7 @@ export default function App() {
 
         {run && (
           <section className="card" id="results">
-            <p className="eyebrow"><b>Résultats</b> · {run.results.length} offre(s) · statut : {STATUS_LABEL[run.status] ?? run.status}</p>
+            <p className="eyebrow" aria-live="polite"><b>Résultats</b> · {run.results.length} offre(s) · statut : {STATUS_LABEL[run.status] ?? run.status}</p>
             {run.results.length === 0 ? (
               <div className="state">
                 <h3>Aucune offre ne correspond</h3>
@@ -585,7 +592,7 @@ export default function App() {
                     if (e.key === 'Enter' && at >= 0) { e.preventDefault(); const url = rows[at].dataset.url; if (url) void api.openExternal(url); }
                   }}
                 >
-                  {ordered.map((score: MatchScore, i: number) => {
+                  {visible.map((score: MatchScore, i: number) => {
                     const job = jobsById.get(score.jobId);
                     return (
                       <li
@@ -609,7 +616,7 @@ export default function App() {
                           <span className="score-bar" aria-hidden><i style={{ width: `${Math.round(score.score * 100)}%` }} /></span>
                         </div>
                         <div>
-                          <div className="score">{Math.round(score.score * 100)}<i>/100</i></div>
+                          <div className="score" title={`${score.reasons.join(' ')}${score.skillGaps.length ? ' · il manque : ' + score.skillGaps.slice(0, 5).join(', ') : ''}`}>{Math.round(score.score * 100)}<i>/100</i></div>
                           <div className="row-actions">
                             <button className="small ghost" onClick={() => job && void api.openExternal(job.url)}>Voir</button>
                           </div>
@@ -618,6 +625,12 @@ export default function App() {
                     );
                   })}
                 </ul>
+                {rest > 0 && (
+                  <p className="more">
+                    <button onClick={() => setShown(shown + PAGE)}>Afficher {Math.min(rest, PAGE)} offres de plus</button>
+                    <span className="meta">{rest} restante(s)</span>
+                  </p>
+                )}
               </>
             )}
           </section>
@@ -684,7 +697,15 @@ export default function App() {
         <h2>Copilote</h2>
         <div className="body">
           {chat.length === 0 && (
-            <p className="meta">Le copilote connaît votre CV, votre dernière recherche et le nombre de candidatures de ce projet.</p>
+            <div className="state">
+              <h3>Que voulez-vous savoir ?</h3>
+              <p className="meta">Le copilote connaît votre CV, votre dernière recherche et le nombre de candidatures de ce projet.</p>
+              <div className="chips">
+                {['Quelles offres collent le mieux à mon CV ?', 'Pourquoi cette offre n’est pas recommandée ?', 'Combien de candidatures ai-je envoyées ?'].map((q) => (
+                  <button key={q} className="chip" onClick={() => void sendChat(q)}>{q}</button>
+                ))}
+              </div>
+            </div>
           )}
           {chat.map((m, i) => <p className="turn" data-role={m.role} key={i}>{rich(m.content)}</p>)}
         </div>
