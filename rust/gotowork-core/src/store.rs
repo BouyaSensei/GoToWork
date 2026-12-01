@@ -222,4 +222,37 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// Le suiveur de candidatures écrit dans le projet : le statut d'une
+    /// candidature change, est relu, et le fichier reste compatible.
+    #[test]
+    fn an_application_status_is_written_and_read_back() {
+        let dir = tmp_dir();
+        let mut store = Store::new(&dir);
+        let mut state = store.init().unwrap();
+        state.application_history.push(crate::types::Application {
+            id: "app_1".into(),
+            job_id: "job_1".into(),
+            job_title: "Ingénieur React Senior".into(),
+            company: "Nova Tech".into(),
+            url: "https://nova.tech/jobs/1".into(),
+            status: crate::types::ApplicationStatus::Submitted,
+            submitted_at: Some(1_700_000_000),
+            note: None,
+        });
+        std::fs::write(dir.join(STATE_FILE), serde_json::to_string(&state).unwrap()).unwrap();
+
+        let mut store = Store::new(&dir);
+        store.init().unwrap();
+        store.update(&|s| {
+            let app = s.application_history.iter_mut().find(|a| a.id == "app_1").unwrap();
+            app.status = crate::types::ApplicationStatus::Interview;
+        })
+        .unwrap();
+
+        let mut reread = Store::new(&dir);
+        let after = reread.init().unwrap();
+        assert_eq!(after.application_history[0].status, crate::types::ApplicationStatus::Interview);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

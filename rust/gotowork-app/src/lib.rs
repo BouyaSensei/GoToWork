@@ -391,6 +391,22 @@ impl Service {
     pub fn applications(&self) -> Vec<Application> {
         self.state().unwrap_or_default().application_history
     }
+
+    /// Le suiveur de candidatures est une action de l'interface : le statut
+    /// d'une candidature est écrit dans le projet, pas dans le copiloté.
+    pub fn set_application_status(&self, id: &str, status: ApplicationStatus) -> Result<Application, String> {
+        let mut store = self.store.lock().unwrap();
+        let state = store.update(&|s| {
+            if let Some(app) = s.application_history.iter_mut().find(|a| a.id == id) {
+                app.status = status;
+            }
+        })?;
+        state
+            .application_history
+            .into_iter()
+            .find(|a| a.id == id)
+            .ok_or_else(|| "candidature introuvable dans le projet".to_string())
+    }
 }
 
 impl Log for Service {
@@ -574,6 +590,15 @@ async fn applications_list(svc: tauri::State<'_, Svc>) -> Result<Vec<Application
 }
 
 #[tauri::command]
+async fn application_set_status(
+    svc: tauri::State<'_, Svc>,
+    id: String,
+    status: ApplicationStatus,
+) -> Result<Application, String> {
+    svc.set_application_status(&id, status)
+}
+
+#[tauri::command]
 async fn open_external(_app: tauri::AppHandle, url: String) -> Result<(), String> {
     tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|e| e.to_string())
 }
@@ -612,6 +637,7 @@ pub fn run() {
             search_run, search_approve,
             source_list, source_save, source_remove,
             applications_list,
+            application_set_status,
             open_external,
             chat_ask, chat_reset
         ])
