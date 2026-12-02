@@ -134,3 +134,9 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] Indeed : lire la page derrière le contrôle de sécurité.
 - [ ] France Travail avec de vraies clés.
 - [ ] Chargement du vrai CV depuis l'interface, relu à l'écran.
+
+## Cinquième passe : la ligne d'historique se lit (ajoutée le 2 décembre)
+
+- [x] Cause de la texte empilé trouvée : les media queries répondent à la **largeur de la fenêtre**, alors que les colonnes sont fixées (rail 320, copilote 352) — la voie de travail fait 401 px dans une fenêtre de 1180, et les colonnes `auto` (notes, boutons) volaient la place du texte.
+- [x] Corrigé par **requêtes de conteneur** : la carte déclare `container-type: inline-size`, les trames à colonnes deviennent une suite de blocs quand la carte fait moins de 520 px ; les colonnes de notes et d'actions ont une largeur fixée (90 px, 168 px), le texte garde le reste. La voie de travail a un minimum de 420 px.
+- [x] Vérifié dans l'application relancée : la ligne d'historique porte « développeur front end » sur une ligne, « 02/12/2026 · Envoi après accord · terminé », « 22 offres notées · 2 envoyées ».

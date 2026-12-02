@@ -130,7 +130,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 .app {
   display: grid;
   /* les deux voies latérales ont une largeur fixée : le contenu ne dicte pas la grille */
-  grid-template-columns: 320px minmax(320px, 1fr) 352px;
+  grid-template-columns: 320px minmax(420px, 1fr) 352px;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'head head head' 'rail surface copilot';
   height: 100vh;
@@ -282,6 +282,9 @@ kbd {
 
 /* — cartes — */
 .card {
+  /* la carte declare sa largeur : les regles de lisibility repondent a la largeur de la
+     colonne, pas a celle de la fenetre (la voie de travail fait 400 px dans une fenetre de 1180) */
+  container-type: inline-size;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--rc);
@@ -541,7 +544,21 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
   text-align: right;
 }
 .run-line .best i { font-style: normal; font-size: var(--t-meta); color: var(--faint); }
-@media (max-width: 1100px) { .run-line { grid-template-columns: minmax(0, 1fr); } .run-line .best { text-align: left; } }
+/* la ligne d'historique a des colonnes fixees pour les notes et les actions :
+   la premiere colonne garde le reste et le texte ne se empile pas */
+.run-line { grid-template-columns: minmax(0, 1fr) 90px 168px; }
+.run-line .row-actions { display: grid; gap: 6px; margin-top: 0; }
+.run-line .row-actions button { width: 100%; }
+
+/* une carte étroite : les trames a colonnes deviennent une suite de blocs */
+@container (max-width: 520px) {
+  .run-line { grid-template-columns: minmax(0, 1fr); }
+  .run-line .best { text-align: left; }
+  .run-line .row-actions { display: flex; flex-wrap: wrap; margin-top: var(--s2); }
+  .run-line .row-actions button { width: auto; }
+  .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .result { grid-template-columns: minmax(0, 1fr) auto; }
+}
 
 /* les zones de reglages et le rail respirent comme la surface */
 .rail { padding: var(--s5) var(--s4); gap: var(--s5); }
