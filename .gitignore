@@ -35,3 +35,5 @@ rust/SearchMode.ts
 rust/SearchRun.ts
 rust/SeniorityBand.ts
 rust/UserProfile.ts
+rust/target/
+rust/gotowork-app/gen/

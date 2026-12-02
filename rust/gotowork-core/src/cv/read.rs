@@ -4,7 +4,7 @@
 /// the text, so paragraph markers become newlines, tab markers become spaces,
 /// and the markup is dropped. `.pdf` is read with `pdf-extract` (the text
 /// layer). No AI is involved: extraction is deterministic, and the result is
-/// what the CV parser, the ATS engine and the slop detector work on.
+/// what the CV parser and the ATS engine work on.
 use std::io::Read;
 
 /// The text of a CV file; the extension decides the reader.
