@@ -25,10 +25,18 @@ use crate::types::{JobPosting, MatchScore, ParsedCV, SearchMode, SeniorityBand};
 pub const AUTO_APPLY_MAX_GAP: i32 = 1;
 
 pub fn match_jobs(cv: &ParsedCV, jobs: &[JobPosting], mode: SearchMode) -> Vec<MatchScore> {
-    jobs.iter().map(|job| score_one(cv, job, mode)).collect()
+    match_jobs_with_query(cv, jobs, mode, "")
 }
 
-fn score_one(cv: &ParsedCV, job: &JobPosting, mode: SearchMode) -> MatchScore {
+/// La recherche tapée par l'utilisateur fait partie de la notation : une demande
+/// « full stack » doit classer les rôles full-stack devant les rôles qui ne
+/// couvrent qu'un côté. Sans recherche demandée, la notation est identique à la
+/// suite portée depuis TypeScript.
+pub fn match_jobs_with_query(cv: &ParsedCV, jobs: &[JobPosting], mode: SearchMode, query: &str) -> Vec<MatchScore> {
+    jobs.iter().map(|job| score_one(cv, job, mode, query)).collect()
+}
+
+fn score_one(cv: &ParsedCV, job: &JobPosting, mode: SearchMode, query: &str) -> MatchScore {
     let cv_skills: HashSet<String> = cv.skills.iter().map(|s| s.to_lowercase()).collect();
     let job_skills = extract_job_skills(job);
 
@@ -47,8 +55,17 @@ fn score_one(cv: &ParsedCV, job: &JobPosting, mode: SearchMode) -> MatchScore {
     // 3. Title affinity.
     let title_score = title_affinity(cv.title.as_deref().unwrap_or(""), &job.title);
 
-    // Blend: skills 55 %, seniority 30 %, title 15 %.
-    let score = round3(0.55 * skill_score + 0.3 * seniority_score + 0.15 * title_score);
+    // 4. Relevance to the query the user typed.
+    let relevance = relevance(job, query);
+
+    // Blend. When a query is given, the weights renormalize over 1.0 so the
+    // search intent counts; without a query the weights are the ported ones.
+    let score = if query.trim().is_empty() {
+        round3(0.55 * skill_score + 0.3 * seniority_score + 0.15 * title_score)
+    } else {
+        // compétences 45 %, séniorité 25 %, intitulé du CV 10 %, recherche 20 %
+        round3(0.45 * skill_score + 0.25 * seniority_score + 0.10 * title_score + 0.20 * relevance)
+    };
 
     let eligible_for_auto_apply = is_eligible(score, band_gap, mode);
 
@@ -143,12 +160,55 @@ fn job_vocab() -> &'static [&'static str] {
 }
 
 fn extract_job_skills(job: &JobPosting) -> Vec<String> {
-    let text = format!("{}\n{}", job.title, job.description).to_lowercase();
+    let text = read_job_text(job).to_lowercase();
     job_vocab()
         .iter()
         .filter(|s| word_match(s, &text))
         .map(|s| (*s).to_string())
         .collect()
+}
+
+/// Le texte d'une offre est parfois servi lettre à lettre par la page d'origine
+/// (« W e   a r e   l o o k i n g ») : sans recollage, aucun mot n'est
+/// reconnaissable et la notation ne trouve aucune compétence. Le recollage ne
+/// s'applique que si la majorité des cellules sont des lettres isolées, ce qui
+/// laisse intact un texte déjà normal.
+pub fn read_job_text(job: &JobPosting) -> String {
+    let raw = format!("{}\n{}", job.title, job.description);
+    let cells: Vec<&str> = raw.split_whitespace().collect();
+    if cells.len() >= 20 {
+        let single = cells.iter().filter(|c| c.chars().count() == 1).count();
+        if single as f64 >= cells.len() as f64 * 0.6 {
+            return unkern_text(&raw);
+        }
+    }
+    raw
+}
+
+/// Recolle les lettres isolées. Dans cette mise en page, un espace suivi d'un
+/// autre espace marque la fin d'un mot : ce séparateur est gardé, les espaces
+/// entre lettres sont supprimés.
+fn unkern_text(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == ' ' {
+            if i + 1 < chars.len() && chars[i + 1] == ' ' {
+                out.push(' ');
+                while i < chars.len() && chars[i] == ' ' {
+                    i += 1;
+                }
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    out.split(' ').filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// Word-boundary match so "go" does not match inside "google". The escaping is
@@ -162,6 +222,96 @@ fn word_match(skill: &str, text: &str) -> bool {
 
 fn round3(n: f64) -> f64 {
     (n * 1000.0).round() / 1000.0
+}
+
+/// Signaux de rôle full-stack. Un intitulé full-stack couvre le backend comme le
+/// front : un CV qui n'a que des signaux front ne couvre pas un rôle full-stack,
+/// et un intitulé full-stack n'est pas une offre front.
+const FULLSTACK_MARKERS: [&str; 3] = ["full stack", "fullstack", "full-stack"];
+const FRONTEND_MARKERS: [&str; 3] = ["frontend", "front-end", "front end"];
+const BACKEND_MARKERS: [&str; 3] = ["backend", "back-end", "back end"];
+
+pub fn is_fullstack_title(title: &str) -> bool {
+    let t = title.to_lowercase();
+    FULLSTACK_MARKERS.iter().any(|m| t.contains(m))
+}
+
+
+
+/// Normalise une recherche ou un intitulé : minuscules, accents retirés, et les
+/// variantes d'écriture d'un même signal (« full stack », « fullstack »,
+/// « full-stack ») ramenées à un seul mot.
+fn norm(s: &str) -> String {
+    let lower = s.to_lowercase();
+    let out: String = lower.chars().map(|c| match c {
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'à' | 'â' | 'ä' => 'a',
+        'î' | 'ï' => 'i',
+        'ô' | 'ö' => 'o',
+        'ù' | 'û' | 'ü' => 'u',
+        'ç' => 'c',
+        'ñ' => 'n',
+        c => c,
+    }).collect();
+    let mut out = out;
+    for m in FULLSTACK_MARKERS {
+        out = out.replace(m, "fullstack");
+    }
+    for m in FRONTEND_MARKERS {
+        out = out.replace(m, "frontend");
+    }
+    for m in BACKEND_MARKERS {
+        out = out.replace(m, "backend");
+    }
+    out
+}
+
+fn query_signals(query: &str) -> Vec<String> {
+    let n = norm(query);
+    n.split(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '#'))
+        .filter(|t| t.len() > 2)
+        .map(|t| t.to_string())
+        .collect()
+}
+
+/// À quel point une offre correspond à la recherche demandée (0.0 quand aucune
+/// recherche n'est donnée — la notation reste alors la suite portée).
+pub fn relevance(job: &JobPosting, query: &str) -> f64 {
+    let signals = query_signals(query);
+    if signals.is_empty() {
+        return 0.0;
+    }
+    let title = norm(&job.title);
+    let mut best: f64 = 0.0;
+    for sig in signals {
+        let s = match sig.as_str() {
+            "fullstack" => {
+                if title.contains("fullstack") { 1.0 }
+                else if title.contains("frontend") || title.contains("backend") { 0.4 }
+                else { 0.2 }
+            }
+            "frontend" => {
+                if title.contains("frontend") { 1.0 }
+                else if title.contains("fullstack") { 0.6 }
+                else if title.contains("backend") { 0.2 }
+                else { 0.3 }
+            }
+            "backend" => {
+                if title.contains("backend") { 1.0 }
+                else if title.contains("fullstack") { 0.6 }
+                else if title.contains("frontend") { 0.2 }
+                else { 0.3 }
+            }
+            // un mot de technologie : il est dans l'intitulé, ou dans le texte de l'offre
+            t => {
+                if title.contains(t) { 1.0 }
+                else if norm(&job.description).contains(t) { 0.6 }
+                else { 0.0 }
+            }
+        };
+        best = best.max(s);
+    }
+    best
 }
 
 #[cfg(test)]
@@ -246,5 +396,60 @@ mod tests {
         let mj = match_jobs(&junior_cv(), &[junior], SearchMode::Basic).remove(0);
         let ml = match_jobs(&junior_cv(), &[lead], SearchMode::Basic).remove(0);
         assert!(mj.score > ml.score, "match {} should beat the lead gap {}", mj.score, ml.score);
+    }
+
+    /// La description d'une page LinkedIn servie lettre à lettre doit donner les
+    /// mêmes compétences que la même description écrite normalement.
+    #[test]
+    fn une_description_lettre_a_lettre_est_recollee_avant_la_notation() {
+        let plain = "We use TypeScript, React and Node.js for the platform.";
+        let kerned = "W e   u s e   T y p e S c r i p t ,   R e a c t   a n d   N o d e . j s   f o r   t h e   p l a t f o r m .";
+        let a = extract_job_skills(&posting("Fullstack Engineer", plain, SeniorityBand::Mid));
+        let b = extract_job_skills(&posting("Fullstack Engineer", kerned, SeniorityBand::Mid));
+        assert!(a.contains(&"typescript".to_string()), "recollé: {a:?}");
+        assert_eq!(a, b, "la description lettre à lettre doit donner les mêmes compétences");
+    }
+
+    /// Une recherche full-stack ne doit pas compter un intitulé front-only comme
+    /// un rôle full-stack.
+    #[test]
+    fn une_recherche_full_stack_ne_compte_pas_un_intitule_front_comme_full_stack() {
+        let q = "développeur full stack";
+        let fs = relevance(&posting("Sr. Full Stack Engineer", "React TypeScript.", SeniorityBand::Mid), q);
+        let fe = relevance(&posting("Frontend Engineer", "React TypeScript.", SeniorityBand::Mid), q);
+        assert!(fs > fe, "full-stack {fs} doit passer devant front-only {fe}");
+        assert!(fs >= 0.9, "un intitulé full-stack doit être reconnu ({fs})");
+        assert!(fe < 0.6, "un intitulé front-only n'est pas une offre full-stack ({fe})");
+    }
+
+    /// À couverture et séniorité égales, l'offre qui correspond à la recherche
+    /// demandée doit être classée devant celle qui ne correspond pas.
+    #[test]
+    fn une_recherche_full_stack_fait_remonter_une_vraie_offre_full_stack() {
+        let cv = ParsedCV {
+            source_file: "cv.txt".into(),
+            raw_text: "Full stack developer.".into(),
+            contact: Default::default(),
+            sections: HashMap::new(),
+            seniority: SeniorityBand::Mid,
+            estimated_years_of_experience: 4,
+            skills: ["react", "typescript", "node.js"].map(String::from).to_vec(),
+            title: None,
+        };
+        let desc = "React, TypeScript, Node.js et SQL sur une plateforme SaaS.";
+        let fs = posting("Fullstack Developer", desc, SeniorityBand::Mid);
+        let fe = posting("Frontend Developer", desc, SeniorityBand::Mid);
+        let scored = match_jobs_with_query(&cv, &[fs, fe], SearchMode::Hybrid, "développeur full stack");
+        assert_eq!(scored[0].job_id, "j_Fullstack Developer", "ordre: {:?}", scored.iter().map(|s| (s.job_id.as_str(), s.score)).collect::<Vec<_>>());
+    }
+
+    /// Sans recherche demandée, la notation reste celle de la suite portée.
+    #[test]
+    fn une_recherche_vide_note_comme_avant() {
+        let cv = junior_cv();
+        let job = posting("Junior Frontend Developer", "React TypeScript. HTML, CSS.", SeniorityBand::Junior);
+        let plain = match_jobs(&cv, &[job.clone()], SearchMode::Total).remove(0);
+        let with_query = match_jobs_with_query(&cv, &[job], SearchMode::Total, "");
+        assert_eq!(plain.score, with_query[0].score, "une recherche vide ne change pas la notation");
     }
 }

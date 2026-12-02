@@ -33,6 +33,18 @@ def clean(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def unkern(text):
+    """Les pages d'offre LinkedIn servent le texte lettre à lettre (« A t t h e »).
+    Un texte dont plus de 60 % des cellules sont des lettres isolées est recollé ;
+    les doubles espaces, qui marquent les mots dans cette mise en page, deviennent
+    un espace. Un texte normal garde le sien."""
+    cells = [c for c in text.split(" ") if c]
+    if len(cells) >= 20 and sum(1 for c in cells if len(c) == 1) >= len(cells) * 0.6:
+        joined = re.sub(r"(.)\s(?!\s)", "\\1", text)
+        return re.sub(r"\s+", " ", joined).strip()
+    return text
+
+
 def fetch_get(url, tries=3):
     """LinkedIn répond 429 après quelques requêtes : attendre et réessayer."""
     r = None
@@ -85,7 +97,7 @@ def linkedin_description(url):
     if not sel:
         return ""
     part = sel[0]
-    return clean(part.get_all_text(strip=True))[:4000]
+    return clean(unkern(part.get_all_text(strip=True)))[:4000]
 
 
 def indeed(query, location):

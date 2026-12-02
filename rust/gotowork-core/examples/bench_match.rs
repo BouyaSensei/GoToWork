@@ -1,7 +1,7 @@
 //! Measures scoring 40 postings, the stated success criterion (< 100 ms).
 //! Run: cargo run -q -p gotowork-core --example bench_match
 
-use gotowork_core::matcher::match_jobs;
+use gotowork_core::matcher::match_jobs_with_query;
 use gotowork_core::types::{JobPosting, ParsedCV, SeniorityBand};
 use std::time::Instant;
 
@@ -33,10 +33,10 @@ fn main() {
         .collect();
 
     // the first call builds the regexes, the measured run is the steady state
-    match_jobs(&cv, &jobs, gotowork_core::types::SearchMode::Total);
+    match_jobs_with_query(&cv, &jobs, gotowork_core::types::SearchMode::Total, "développeur full stack");
     let t = Instant::now();
-    let scores = match_jobs(&cv, &jobs, gotowork_core::types::SearchMode::Total);
+    let scores = match_jobs_with_query(&cv, &jobs, gotowork_core::types::SearchMode::Total, "développeur full stack");
     let ms = t.elapsed().as_secs_f64() * 1000.0;
-    println!("{} offres scorées en {:.3} ms", scores.len(), ms);
+    println!("{} offres scorées avec une recherche full-stack en {:.3} ms", scores.len(), ms);
     assert!(ms < 100.0, "le critère est < 100 ms pour 40 offres");
 }

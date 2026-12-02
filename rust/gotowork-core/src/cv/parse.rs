@@ -331,13 +331,13 @@ fn split_header(line: &str) -> (Option<String>, Option<String>) {
 /// one letter, one space, with two spaces between words. When a line is made of
 /// such single-letter groups, the letter spacing is removed and word boundaries kept;
 /// ordinary prose is left untouched.
-fn is_kerned(line: &str) -> bool {
+pub fn is_kerned(line: &str) -> bool {
     let single = line.split(' ').filter(|t| t.chars().count() == 1).count();
     let total = line.split(' ').filter(|t| !t.is_empty()).count();
     total >= 6 && single as f64 >= total as f64 * 0.6
 }
 
-fn unkern(line: &str) -> String {
+pub fn unkern(line: &str) -> String {
     let joined = line
         .split("  ")
         .map(|run| {
@@ -361,7 +361,7 @@ fn unkern(line: &str) -> String {
     joined.split(' ').filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-fn detect_title(text: &str) -> Option<String> {
+pub fn detect_title(text: &str) -> Option<String> {
     // The first short, non-contact line is usually the title.
     let lines: Vec<String> = text.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
     let role = Regex::new(ROLE_RE).unwrap();

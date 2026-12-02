@@ -1,8 +1,10 @@
-/* GoToWork — la feuille de style est écrite de zéro.
- * Une seule teinte (hue 158) produit toutes les surfaces : fond, panneaux,
- * filets, texte, accent. Le système est lisible en clair comme en sombre,
- * la face est Coconat (OFL, Collletttivo), le mouvement n'explique que des
- * changements d'état.
+/* GoToWork — la feuille est écrite d'après le wireframe (specs/001-rust-port-redesign/wireframe.md).
+ * Une seule teinte (hue 158) fait toutes les surfaces. L'echelle de type, les cibles
+ * et la mesure viennent des regles lues dans owl-listener/designer-skills :
+ * typescale (ratio >= 1.25, corps >= 16 px), readable-measure (62 ch),
+ * spacing-system (base 4/8, groupe serre / section espace), fitts-law (cibles),
+ * von-restorff (une seule action primaire), jakobs-law (en-tete conventionnel).
+ * La face de caractere est Coconat (OFL, Collletttivo), la lecture reste la face systeme.
  */
 
 @font-face {
@@ -50,16 +52,22 @@
   --warn: hsl(var(--hue-warn) 62% 62%);
   --danger: hsl(var(--hue-danger) 68% 66%);
 
-  --t-display: 1.45rem;
-  --t-title: 1.1rem;
+  /* l'echelle est un ratio, pas des ajustements de 1 ou 2 px :
+     12 / 14 / 16 / 18 / 22 / 28, corps a 16 px, titres a 22 px (1,37 x) */
+  --t-num: 0.75rem;
+  --t-sm: 0.875rem;
   --t-body: 1rem;
-  --t-meta: 0.82rem;
-  --t-eyebrow: 0.82rem;
-  --lead: 1.6;
+  --t-title: 1.125rem;
+  --t-h2: 1.375rem;
+  --t-h1: 1.75rem;
+  --t-score: 1.5rem;
+  --lead: 1.55;
+  --lead-tight: 1.2;
+  --measure: 62ch;
 
-  /* l'echelle d'espacement et les durees sont celles de la source lue (taste-skill) :
+  /* l'echelle d'espacement et les durees de la source lue (taste-skill) :
      4,8,12,16,24,32,48,64 ; entree 150, sortie 120, pression 90, panneau 200,
-     fermeture 120, deplacement 240 ; une seule courbe pour l'interface */
+     fermeture 120, deplacement 240 ; une seule courbe */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -68,7 +76,12 @@
   --s6: 32px;
   --s7: 48px;
   --s8: 64px;
-  --gut: clamp(24px, 5vw, 120px);
+  /* la cible de la source : 44 px pour l'action principale, 40 pour une action
+     courante, 32 dans une ligne, 28 pour un choix de zone */
+  --tap-cta: 44px;
+  --tap: 40px;
+  --tap-small: 32px;
+  --tap-chip: 28px;
   --m-in: 150ms;
   --m-out: 120ms;
   --m-press: 90ms;
@@ -77,7 +90,7 @@
   --m-slide: 240ms;
   --radius: 4px;
   --rc: 12px;          /* panneaux */
-  --rk: 8px;           /* contrôles */
+  --rk: 8px;           /* controles */
   --shade: 0 1px 2px hsl(var(--hue) 40% 2% / 45%), 0 8px 24px hsl(var(--hue) 40% 2% / 25%);
   --ease: cubic-bezier(.2,.8,.2,1);
   --ease-enter: cubic-bezier(.22,1,.36,1);
@@ -86,12 +99,11 @@
   color-scheme: dark;
 }
 
-/* le confort de lecture est un réglage de l'application, pas un habillage :
-   le corps de texte ne descend pas sous 16 px, seules les distances se resserrent */
+/* le confort de lecture est un reglage de l'application : le corps ne descend
+   pas sous 16 px, seules les distances se resserrent */
 :root[data-density='compact'] {
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
+  --s3: 10px;
+  --s4: 14px;
   --s5: 20px;
   --lead: 1.5;
 }
@@ -107,7 +119,6 @@
   --faint: hsl(var(--hue) 10% 43%);
 
   --accent: hsl(var(--hue) 52% 28%);
-  --shade: 0 1px 2px hsl(var(--hue) 30% 30% / 18%), 0 8px 24px hsl(var(--hue) 30% 30% / 12%);
   --accent-deep: hsl(var(--hue) 55% 20%);
   --on-accent: hsl(var(--hue) 20% 97%);
   --accent-soft: hsl(var(--hue) 45% 85%);
@@ -135,19 +146,19 @@ body {
 
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 
-/* la face de caractère garde les titres : le corps reste la face système */
-.display, .wordmark, .eyebrow, .identity, .state h3, .result h4, .drawer h2, .copilot h2, .score, .summary-title {
+/* la face de caractere garde les titres et les nombres ; le corps reste systeme */
+.wordmark, .eyebrow, .identity, .state h3, .result h3, .panel h2, .score, .best, .section-head h2 {
   font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* — l'applicatif : une trame fixe, en-tête, rail de parcours, surface, copilote — */
+/* — trame de l'applicatif : etat a gauche, travail a droite —
+   les deux voies ont des roles differents : 3 colonnes d'etat, 9 colonnes de travail.
+   La voie de travail a un minimum de lecture (460 px), l'etat a 320. */
 .app {
   display: grid;
-  /* les deux voies latérales ont la meme largeur : les marges gauche et droite du
-     contenu sont egales, la voie de travail garde un minimum de lecture */
-  grid-template-columns: 340px minmax(420px, 1fr) 340px;
+  grid-template-columns: 320px minmax(460px, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: 'head head head' 'rail surface copilot';
+  grid-template-areas: 'head head' 'rail work';
   height: 100vh;
   min-width: 0;
 }
@@ -156,9 +167,15 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   max-width: 1240px;
   margin-inline: auto;
   display: grid;
+  /* l'interieur d'un groupe est serre : les champs d'une meme decision se suivent */
   gap: var(--s3);
   align-content: start;
 }
+.rail, .surface, .card, .field, .panel { min-width: 0; }
+/* un element dans une trame a colonnes ne doit jamais imposer sa largeur de ligne complete */
+.card > *, .field > *, .row-actions > *, .run-line > *, .rowlist li > *, .section-head > *, .cta > * { min-width: 0; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+
 /* le lien d'evitement : premier enfant de l'en-tete, hors trame jusqu'au premier Tab */
 .skip-link {
   position: absolute;
@@ -173,17 +190,15 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   font-weight: 500;
 }
 .skip-link:focus { transform: none; }
-/* chaque colonne d'applicatif peut rétrécir : le contenu ne dicte pas la largeur */
-.rail, .surface, .copilot, .card, .field { min-width: 0; }
-input, select, textarea { min-width: 0; max-width: 100%; }
-@media (max-width: 1000px) { .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); } }
 
+/* — controles : une seule action primaire par ecran (von Restorff),
+   les actions secondaires restent en filet, les cibles ont une taille — */
 button {
   border-radius: var(--rk);
   border: 1px solid var(--line-strong);
   background: var(--raised);
   padding: 10px 16px;
-  min-height: 38px;
+  min-height: var(--tap);
   cursor: pointer;
   transition:
     transform var(--m-in) var(--ease),
@@ -196,6 +211,7 @@ button:hover:not(:disabled) { box-shadow: var(--shade); transform: translateY(-1
 button:active { transform: translateY(1px); transition-duration: var(--m-press); }
 button:disabled { opacity: .4; cursor: not-allowed; }
 button.primary {
+  min-height: var(--tap-cta);
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
@@ -205,259 +221,76 @@ button.primary:hover:not(:disabled) { background: var(--accent-deep); border-col
 button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
 button.ghost:hover { color: var(--text); border-color: var(--line-strong); }
 button.danger { color: var(--danger); border-color: hsl(var(--hue-danger) 28% 34%); background: transparent; }
-button.small { padding: 6px 11px; font-size: var(--t-meta); min-height: 30px; }
-button.linklike { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
-
-/* — la barre d'action principale, avec son raccourci visible — */
-.cta { display: flex; gap: var(--s2); align-items: center; margin: var(--s3) 0; }
-.cta kbd { margin-left: -4px; }
-
-/* — résultats : la lecture est le travail principal — */
-.sortbar { display: flex; gap: var(--s2); align-items: center; font-size: var(--t-meta); color: var(--muted); }
-.sortbar select { width: auto; padding: 4px 8px; font-size: var(--t-meta); }
-
-/* une liste longue se lit par morceaux : le bouton dit combien d'offres il ajoute */
-.more { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
-.more button { min-height: 32px; padding: 4px 12px; }
-.results { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s3); }
-.result {
+button.small { padding: 6px 11px; font-size: var(--t-sm); min-height: var(--tap-small); }
+/* le lien-bouton a une cible : il se vise comme une action, pas comme un mot du texte */
+button.linklike {
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  min-height: var(--tap-chip);
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* la sortie d'un panneau est a la portee : un carre ferme, convention X */
+button.icon {
+  min-height: var(--tap);
+  width: var(--tap);
+  padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s3);
-  align-items: center;
-  padding: var(--s3) var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--rc);
-  background: var(--raised);
-  /* pas de reveal a l'arrivee : une rangee apparait telle qu'elle se lit */
-  scroll-margin: var(--s4);
-}
-.result:hover { border-color: var(--line-strong); }
-.result:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.result:focus-visible h4 { color: var(--accent); }
-.result h4 { margin: 0; font-size: var(--t-title); font-weight: 500; letter-spacing: -0.01em; }
-.result .meta { font-size: var(--t-meta); color: var(--muted); }
-.result .explain { font-size: var(--t-meta); color: var(--muted); margin-top: var(--s1); }
-.result .note { color: var(--warn); font-size: var(--t-meta); margin-top: var(--s1); }
-.score { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; text-align: right; font-variant-numeric: tabular-nums; }
-.score i { font-style: normal; font-size: var(--t-meta); color: var(--muted); }
-.score-bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin-top: 5px; overflow: hidden; }
-.score-bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); animation: grow var(--m-slide) var(--ease) both; }
-@keyframes grow { from { width: 0; } }
-@keyframes rowin { from { opacity: 0; transform: translateY(4px); } }
-@keyframes pop { from { opacity: 0; transform: scale(.98) translateY(-4px); } }
-@keyframes fade { from { opacity: 0; } }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-
-.skeleton {
-  display: block;
-  height: 12px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--line), var(--raised), var(--line));
-  background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
-}
-.skeleton-row { padding: var(--s2) 0; }
-
-/* — états : vide, attente, échec, succès, tous construits pareil — */
-.state { border-left: 2px solid var(--accent); padding: var(--s2) 0 var(--s2) var(--s3); }
-.state.fail { border-left-color: var(--danger); }
-.state.warn { border-left-color: var(--warn); }
-.state h3 { margin: 0; font-size: var(--t-title); font-weight: 500; }
-.state p { margin: var(--s1) 0 var(--s2); color: var(--muted); }
-.state p:last-child { margin-bottom: 0; }
-
-.journal { margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--t-meta); }
-.journal li { padding: 2px 0; color: var(--muted); }
-.journal li[data-level='error'] { color: var(--danger); }
-.journal li[data-level='warn'] { color: var(--warn); }
-.journal li[data-level='success'] { color: var(--success); }
-details { margin-top: var(--s2); }
-details summary { cursor: pointer; color: var(--muted); font-size: var(--t-meta); }
-details[open] summary { color: var(--text); }
-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* — CV : l'identité d'abord — */
-.identity { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
-.identity-sub { font-size: var(--t-body); color: var(--muted); margin: 2px 0 var(--s3); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s2); }
-.chip { font-size: var(--t-meta); color: var(--muted); background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
-.chipbutton { border: none; background: none; padding: 0; }
-.chipbutton .chip { cursor: pointer; }
-.cv-text { font-size: var(--t-meta); line-height: 1.65; color: var(--muted); white-space: pre-wrap; max-height: 30vh; overflow: auto; margin: 0; }
-mark { background: var(--accent-soft); color: var(--text); border-radius: 2px; padding: 0 1px; }
-mark[data-sev='high'] { box-shadow: inset 2px 0 0 var(--danger); }
-mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
-
-/* — copilote — */
-.copilot {
-  grid-area: copilot;
-  border-left: 1px solid var(--line);
-  background: var(--panel);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--s2);
-  padding: var(--s3);
-}
-.copilot h2 { font-size: var(--t-title); font-weight: 500; margin: 0; }
-.copilot .body { overflow: auto; display: grid; gap: var(--s2); align-content: start; }
-.turn { font-size: var(--t-body); padding: var(--s2); border-radius: var(--radius); }
-.turn { white-space: pre-wrap; }
-.turn b { font-weight: 600; color: var(--text); }
-.turn[data-role='user'] { background: var(--raised); color: var(--text); }
-.turn[data-role='assistant'] { color: var(--text); }
-.copilot .foot { display: grid; gap: var(--s2); }
-
-/* — tiroir des réglages — */
-.scrim {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, .45);
-  animation: fade var(--m-close) var(--ease);
-  z-index: 20;
-}
-.drawer {
-  position: fixed;
-  top: 0; right: 0; bottom: 0;
-  width: min(420px, 96vw);
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-  padding: var(--s4);
-  overflow: auto;
-  animation: slide var(--m-panel) var(--ease-travel) both;
-  z-index: 21;
-}
-@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
-.drawer h2 { font-size: var(--t-display); font-weight: 700; letter-spacing: -0.02em; margin: 0 0 var(--s3); }
-.rowlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.rowlist li { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); background: var(--raised); }
-.row-actions { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
-
-.rowlist li { border: 1px solid var(--line); border-radius: var(--rc); padding: var(--s2) var(--s3); background: var(--raised); }
-.row-actions { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
-.field-inline { display: grid; gap: 2px; }
-.field-inline select { min-width: 132px; font-size: var(--t-meta); padding: 5px 8px; }
-
-/* les raccourcis de zone : moins de frappe, et la zone choisie est visible */
-.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
-.chip {
-  min-height: 26px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  place-items: center;
   background: transparent;
+  border: 1px solid var(--line);
   color: var(--muted);
-  font-size: var(--t-meta);
-}
-.chip:hover { color: var(--text); border-color: var(--line-strong); }
-.chip[data-on='yes'] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-
-/* les choix uniques (densité) se lisent comme un seul bloc */
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
-.seg .radio {
-  border: 0; background: transparent; border-radius: 999px;
-  padding: 6px 14px; min-height: 30px; color: var(--muted); font-size: var(--t-meta);
-}
-.seg .radio[aria-checked='true'] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
-
-/* l'état d'absence est une surface dessinée, pas une phrase */
-.state { display: grid; gap: var(--s1); }
-.state svg { grid-column: 1; width: 34px; height: 34px; color: var(--accent); opacity: .7; margin-bottom: var(--s1); }
-.meta, .journal li, .result .meta { font-variant-numeric: tabular-nums; }
-.scrim { backdrop-filter: blur(2px); }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-
-/* — historique des campagnes : une ligne par campagne, lisible d'un coup d'oeil — */
-.rowlist { gap: var(--s3); }
-.rowlist li { padding: var(--s3) var(--s4); border-radius: var(--rc); }
-.rowlist li .meta { margin-top: var(--s1); }
-
-.runs { display: grid; gap: var(--s2); }
-.run-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: var(--s3);
-  align-items: center;
-}
-.run-line .counts { display: flex; gap: var(--s3); flex-wrap: wrap; color: var(--muted); font-size: var(--t-meta); }
-.run-line .counts b { color: var(--text); font-weight: 600; }
-.run-line .best {
-  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
   font-size: var(--t-title);
-  font-weight: 600;
-  text-align: right;
 }
-.run-line .best i { font-style: normal; font-size: var(--t-meta); color: var(--faint); }
-/* la ligne d'historique a des colonnes fixees pour les notes et les actions :
-   la premiere colonne garde le reste et le texte ne se empile pas */
-.run-line { grid-template-columns: minmax(0, 1fr) 90px 168px; }
-.run-line .row-actions { display: grid; gap: 6px; margin-top: 0; }
-.run-line .row-actions button { width: 100%; }
+button.icon:hover { color: var(--text); border-color: var(--line-strong); }
 
-/* une carte étroite : les trames a colonnes deviennent une suite de blocs */
-@container (max-width: 520px) {
-  .run-line { grid-template-columns: minmax(0, 1fr); }
-  .run-line .best { text-align: left; }
-  .run-line .row-actions { display: flex; flex-wrap: wrap; margin-top: var(--s2); }
-  .run-line .row-actions button { width: auto; }
-  .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
-  .result { grid-template-columns: minmax(0, 1fr) auto; }
-}
-
-/* les zones de reglages et le rail respirent comme la surface */
-.rail { padding: var(--s5) var(--s4); gap: var(--s5); }
-.copilot { padding: var(--s4); gap: var(--s3); }
-.drawer { padding: var(--s5); }
-.tracker { gap: var(--s3); }
-.tracker li { padding: var(--s1) 0; }
-
-
-/* — en-tête : la commande est dans l'applicatif, pas cachée dans un shortcut — */
+/* — l'en-tete : identite a gauche, commande au centre, utilitaire a droite (jakobs-law) — */
 .masthead {
   grid-area: head;
-  padding: 10px var(--s5);
+  padding: var(--s3) var(--s6) var(--s2);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 12;
 }
 .masthead-inner {
   display: grid;
-  grid-template-columns: auto auto minmax(240px, 420px) auto auto;
+  /* identite, commande, etat, utilitaire : chaque colonne a une largeur, l'etat tient sur une ligne */
+  grid-template-columns: auto minmax(220px, 380px) auto auto;
   align-items: center;
-  gap: var(--s3);
+  gap: var(--s4);
 }
-.section-links { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.section-links a {
-  color: var(--muted);
-  text-decoration: none;
-  font-size: var(--t-meta);
-  padding: 6px 10px;
-  border-radius: var(--rk);
-  border: 1px solid transparent;
-}
-.section-links a:hover { color: var(--text); border-color: var(--line-strong); background: var(--raised); }
-.section-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* la ligne d'accent : une teinte, interpolée */
-.masthead::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: -1px; height: 2px;
-  background: linear-gradient(90deg, hsl(var(--hue) 45% 45%), hsl(var(--hue) 45% 45%) 20%, transparent 80%);
-}
-.wordmark {
-  font-size: var(--t-display);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
+.wordmark { font-size: var(--t-title); font-weight: 700; letter-spacing: -0.03em; line-height: var(--lead-tight); }
 .wordmark span { color: var(--accent); }
-.wordmark p { font-size: var(--t-eyebrow); color: var(--muted); margin: 0; font-weight: 500; }
+.who {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  margin-top: var(--s2);
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+  margin: 0;
+  white-space: nowrap;
+}
+.status .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--faint); flex: none; }
+.status[data-state='ok'] .dot { background: var(--success); }
+.status[data-state='ok'] { color: var(--text); }
+.status[data-state='fail'] .dot { background: var(--danger); }
+.status[data-state='fail'] { color: var(--danger); }
+.utility { display: flex; gap: var(--s2); }
+.utility button { min-height: var(--tap-small); padding: 6px 12px; font-size: var(--t-sm); }
 
 .commandbar { position: relative; }
 .commandbar input {
   width: 100%;
+  min-height: var(--tap);
   padding: 8px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
@@ -476,31 +309,19 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
   list-style: none;
   margin: 0;
   padding: var(--s1) 0;
-  z-index: 12;
+  z-index: 14;
   max-height: 44vh;
   overflow: auto;
   animation: pop var(--m-panel) var(--ease-enter) both;
 }
 .commandbar-results li { padding: 7px 12px; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s2); }
 .commandbar-results li.active { background: var(--accent-soft); }
-.commandbar-results li span { color: var(--muted); font-size: var(--t-meta); }
-.commandbar-empty { padding: 9px 12px; color: var(--muted); font-size: var(--t-meta); }
-
-.pill {
-  font-size: var(--t-meta);
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  background: var(--raised);
-  cursor: pointer;
-}
-.pill[data-state='ok'] { color: var(--success); border-color: hsl(var(--hue) 35% 30%); }
-.pill[data-state='fail'] { color: var(--danger); border-color: hsl(var(--hue-danger) 30% 32%); }
+.commandbar-results li span { color: var(--muted); font-size: var(--t-sm); }
+.commandbar-empty { padding: 9px 12px; color: var(--muted); font-size: var(--t-sm); }
 
 kbd {
   font-family: inherit;
-  font-size: var(--t-meta);
+  font-size: var(--t-sm);
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -508,136 +329,352 @@ kbd {
   background: var(--bg);
 }
 
-/* — rail de parcours : la progression, pas une liste d'explication — */
+/* — nav locale de la recherche : quatre destinations, l'etat actif se voit sans couleur seule — */
+.localnav {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  /* la nav locale s'emplit, et sa largeur minimale ne se calcule pas sur la ligne complete :
+     les quatre liens se repartent sur plusieurs lignes au lieu de forcer la page a derayler */
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.localnav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: var(--t-sm);
+  padding: 6px 12px;
+  border-radius: var(--rk);
+  border: 1px solid transparent;
+}
+.localnav a:hover { color: var(--text); border-color: var(--line-strong); background: var(--raised); }
+.localnav a.on { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); border-radius: var(--rk) var(--rk) 0 0; }
+.localnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* — rail d'etat : ce dont la recherche dispose — */
 .rail {
   grid-area: rail;
   border-right: 1px solid var(--line);
-  padding: var(--s4) var(--s3);
+  padding: var(--s5) var(--s4);
   overflow: auto;
   display: grid;
-  gap: var(--s4);
+  /* les sections d'un meme rail s'espace : une zone = une carte = un groupe */
+  gap: var(--s6);
   align-content: start;
   background: linear-gradient(180deg, var(--panel), var(--bg));
 }
-.tracker { display: grid; gap: var(--s2); }
-.tracker-progress { height: 2px; background: var(--line); overflow: hidden; }
-.tracker-progress i { display: block; height: 100%; background: var(--accent); transition: width .35s var(--ease); }
-.tracker p { margin: 0; font-size: var(--t-meta); color: var(--muted); }
-.tracker ol { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
-.tracker li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--s2);
-  align-items: baseline;
-  padding: 6px 0;
-  font-size: var(--t-body);
-}
-.tracker li b { font-weight: 600; font-size: var(--t-meta); letter-spacing: 0.02em; grid-column: 1; }
-.tracker li i { font-style: normal; font-size: var(--t-meta); color: var(--faint); grid-column: 1; }
-.tracker li[data-done='yes'] { color: var(--muted); }
-.tracker li[data-done='yes'] b::after { content: ' ✓'; color: var(--success); }
-.tracker li[data-done='todo'] b { color: var(--text); }
+/* la voie d'etat est a 320 : le titre de section y est a 18 px, la carte y garde
+   une colonne de texte lisible (272), pas 254 */
+.rail .section-head h2 { font-size: var(--t-title); }
+.rail .card { padding: var(--s4) var(--s5) var(--s5); }
 
-/* — tete de section : la meme forme pour toutes, avec une ligne d'explication — */
-.section-head { display: grid; gap: var(--s2); margin: 0 0 var(--s4); }
-.section-head .eyebrow { margin: 0; }
-.section-head h3 {
-  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
-  font-size: var(--t-title);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0;
-}
-.section-head p { margin: 0; color: var(--muted); font-size: var(--t-meta); max-width: 70ch; }
-
-/* les tableaux que l'application ecrit : la preuve d'une campagne */
-.exportbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s3); }
-.exportbar span { color: var(--faint); font-size: var(--t-meta); }
-
-/* — cartes — */
-.card {
-  /* la carte declare sa largeur : les regles de lisibility repondent a la largeur de la
-     colonne, pas a celle de la fenetre (la voie de travail fait 400 px dans une fenetre de 1180) */
-  container-type: inline-size;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--rc);
-  padding: var(--s4) var(--s5) var(--s5);
-  box-shadow: var(--shade);
-  /* le filet du haut marque la surface élevée sans borderure épaisse */
-  background-image: linear-gradient(var(--panel), var(--panel)), linear-gradient(var(--line-strong), var(--line-strong));
-  background-clip: padding-box, border-box;
-  background-origin: border-box;
-}
-.eyebrow {
-  font-size: var(--t-eyebrow);
-  color: var(--muted);
-  font-weight: 500;
-  margin: 0 0 var(--s3);
-}
-.eyebrow b { color: var(--accent); font-weight: 700; }
-.card + .card { margin-top: var(--s4); }
-
-/* — surface de travail — */
+/* — surface de travail : la tache, dans l'ordre du travail — */
 .surface {
-  grid-area: surface;
-  padding: var(--s5);
+  grid-area: work;
+  padding: var(--s4) var(--s6) var(--s7);
   overflow: auto;
   display: grid;
-  gap: var(--s4);
+  gap: var(--s6);
   align-content: start;
 }
+
+/* — tete de section : l'etiquette courte dit ou l'on est, le titre dit ce que la section fait — */
+.section-head { display: grid; gap: var(--s2); margin: 0 0 var(--s4); }
+.section-head h2 {
+  font-size: var(--t-h2);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: var(--lead-tight);
+  margin: 0;
+}
+.eyebrow {
+  font-size: var(--t-num);
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.eyebrow .num {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 2px 10px;
+  color: var(--text);
+  background: var(--raised);
+}
+/* le texte qu'on lit est a 16 px et a 62 caracteres : les indications se lisent
+   comme le reste, seules les donnees (date, lieu, meta) descendent a 14 */
+.hint, .state p, .state h3, .countline, .identity-sub, .result h3, .result .explain, .guide li span, .run-line b, .verdict, .exportbar span, .approval p, .more {
+  /* la mesure : une ligne de texte se lit jusqu'a 62 caracteres */
+  max-width: var(--measure);
+}
+.hint { margin: 0; color: var(--muted); font-size: var(--t-body); }
+
+/* — champs : une seule colonne, labels au-dessus, la largeur dit ce qu'on attend — */
 .field { display: grid; gap: var(--s2); }
-.field label { font-size: var(--t-meta); color: var(--muted); }
+.field label, .field .label, .sortbar .label {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  font-weight: 500;
+}
 input, select, textarea {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--rk);
   padding: 10px 12px;
+  min-height: var(--tap);
   color: var(--text);
-  transition: border-color .16s var(--ease);
+  transition: border-color var(--m-in) var(--ease);
 }
 input[aria-invalid='true'] { border-color: var(--danger); }
-/* l'interaction se voit : une carte reliee monte de 2 px, un bouton marque la
-   pression, la barre de note remplit son etat ; le deplacement ne fait pas
-   danser le texte (la source : « scrolling moves nothing ») */
-.result:hover { transform: translateY(-2px); border-color: var(--line-strong); }
 input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
-input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, [role='option']:focus-visible, .step-link:focus-visible {
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible,
+[role='option']:focus-visible, [role='radio']:focus-visible, .chip:focus-visible, summary:focus-visible, a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-textarea { resize: vertical; }
-.grid3 { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 0.95fr) minmax(0, 0.95fr); gap: var(--s3); align-items: end; }
-.grid3 select, .grid3 input { width: 100%; }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); }
+textarea { resize: vertical; line-height: var(--lead); }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--s3); align-items: end; }
+.grid2 input { width: 100%; }
 
-/* les regles de page etroite viennent en dernier : elles repondent aux
- * regles de base, pas l'inverse (une regle egale ecrite plus tot est ecrasee) */
-@media (max-width: 1100px) {
-  /* la fenêtre étroite devient une page qui défile : pas de négociation de colonnes */
-  .app { display: block; height: auto; }
-  .rail, .surface { overflow: visible; }
-  .masthead { position: sticky; top: 0; z-index: 10; }
-  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s3); }
-  .surface { padding: var(--s3); }
-  .copilot { display: none; }
-  .copilot.open { display: grid; position: fixed; inset: 0; z-index: 20; background: var(--bg); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s2); padding: var(--s4); }
+/* les choix se lisent comme un seul bloc, tous visibles (<= 5 options) */
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+.seg .radio {
+  border: 0; background: transparent; border-radius: 999px;
+  padding: 6px 14px; min-height: var(--tap-chip); color: var(--muted); font-size: var(--t-sm);
 }
-@media (max-width: 900px) {
-  .grid3 { grid-template-columns: minmax(0, 1fr); }
+.seg .radio[aria-checked='true'] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip {
+  min-height: var(--tap-chip);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
-/* a phone width : une page qui defile, pas de colonnes fixees, pas de
-   deraylement lateral ; l'application a 900 x 600 comme fenetre minimale, cette
-   regle rend la page lisible la ou elle est servie dans un navigateur */
-@media (max-width: 480px) {
-  .app { display: block; height: auto; }
-  .masthead { padding: 10px var(--s3); }
-  .masthead-inner { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
-  .commandbar, .commandbar input { width: 100%; }
-  .rail, .surface, .copilot { overflow: visible; padding-inline: var(--s3); }
-  .card { padding: var(--s4) var(--s3) var(--s4); }
+.chip:hover { color: var(--text); border-color: var(--line-strong); }
+.chip[data-on='yes'], .chip[aria-pressed='true'] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.chip[aria-checked='true'] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+
+/* — l'action primaire, au bas du champ qu'elle utilise — */
+.cta { display: flex; gap: var(--s2); align-items: center; margin: var(--s4) 0 0; }
+.cta kbd { margin-left: -4px; }
+
+/* — le guide de premiere fois : une carte, des manques nommes, un bouton par manque — */
+.guide ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+/* le lien est pose sous ce qu'il fait faire : la paire se lit ensemble */
+.guide li {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+  border-bottom: 1px solid var(--line);
+  padding: var(--s2) 0;
+}
+.guide li:last-child { border-bottom: 0; }
+.guide li span { font-size: var(--t-body); }
+.guide button { margin-top: var(--s3); }
+
+/* — cartes — */
+.card {
+  /* la carte declare sa largeur : les regles de lisibility repondent a la largeur de la
+     colonne, pas a celle de la fenetre */
+  container-type: inline-size;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--rc);
+  padding: var(--s5) var(--s6) var(--s6);
+  box-shadow: var(--shade);
+  background-image: linear-gradient(var(--panel), var(--panel)), linear-gradient(var(--line-strong), var(--line-strong));
+  background-clip: padding-box, border-box;
+  background-origin: border-box;
+}
+
+/* — resultats : la lecture est le travail principal, la note se lit en premier — */
+.countline { margin: 0; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.countline b { color: var(--text); font-weight: 600; font-size: var(--t-title); }
+.sortbar { display: flex; gap: var(--s2); align-items: center; }
+.results { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s3); }
+.result {
+  display: grid;
+  /* la colonne de note est fixe : le texte garde le reste, la ligne ne se compacte pas */
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: var(--s4);
+  padding: var(--s4) var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--rc);
+  background: var(--raised);
+  scroll-margin: var(--s4);
+}
+.result:hover { border-color: var(--line-strong); }
+.result:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.result[data-asks='yes'] { border-color: var(--accent); background: var(--panel); }
+.result h3 { margin: 0; font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; line-height: var(--lead-tight); }
+.result .meta { font-size: var(--t-sm); color: var(--muted); margin: var(--s1) 0 0; }
+.result .explain { font-size: var(--t-sm); color: var(--muted); margin: var(--s2) 0 0; max-width: var(--measure); }
+.result .note { color: var(--warn); font-size: var(--t-sm); margin: var(--s1) 0 0; max-width: var(--measure); }
+.score-col { display: grid; gap: var(--s1); align-content: start; }
+.score { font-size: var(--t-score); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score i { font-style: normal; font-size: var(--t-sm); color: var(--muted); }
+.score-bar { display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.score-bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); animation: grow var(--m-slide) var(--ease) both; }
+
+/* l'accord vit sur la ligne qu'il change : l'action ne quitte pas la carte */
+/* l'accord vit sur la ligne qu'il change : il se separe par un filet, pas par une
+   seconde carte dans la carte */
+.approval {
+  margin-top: var(--s3);
+  border-top: 1px solid var(--accent);
+  padding-top: var(--s3);
+}
+.approval p { margin: 0 0 var(--s2); font-size: var(--t-body); max-width: var(--measure); }
+
+@keyframes grow { from { width: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.98) translateY(-4px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+
+.skeleton {
+  display: block;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--line), var(--raised), var(--line));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+.skeleton-row { padding: var(--s2) 0; }
+
+/* une liste longue se lit par morceaux : le bouton dit combien d'offres il ajoute */
+.more { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
+.more button { min-height: var(--tap-small); padding: 4px 12px; }
+
+/* — etats : vide, attente, echec, absence, tous construits pareil — */
+.state { border-left: 2px solid var(--accent); padding: var(--s2) 0 var(--s2) var(--s3); display: grid; gap: var(--s1); }
+.state.fail { border-left-color: var(--danger); }
+.state.warn { border-left-color: var(--warn); }
+.state h3 { margin: 0; font-size: var(--t-title); font-weight: 600; }
+.state p { margin: var(--s1) 0 var(--s2); color: var(--muted); max-width: var(--measure); }
+.state p:last-of-type { margin-bottom: var(--s2); }
+.state svg { width: 34px; height: 34px; color: var(--accent); opacity: .7; margin-bottom: var(--s1); }
+
+.journal { margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.journal li { padding: 2px 0; color: var(--muted); max-width: var(--measure); }
+.journal li[data-level='error'] { color: var(--danger); }
+.journal li[data-level='warn'] { color: var(--warn); }
+.journal li[data-level='success'] { color: var(--success); }
+details { margin-top: var(--s2); }
+details summary { cursor: pointer; color: var(--muted); font-size: var(--t-sm); }
+details[open] summary { color: var(--text); }
+
+/* — CV : l'identite d'abord — */
+.identity { font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.02em; margin: 0; line-height: var(--lead-tight); }
+.identity-sub { font-size: var(--t-body); color: var(--muted); margin: var(--s1) 0 var(--s3); }
+.cv-text { font-size: var(--t-sm); line-height: 1.65; color: var(--muted); white-space: pre-wrap; max-height: 30vh; overflow: auto; margin: 0; }
+mark { background: var(--accent-soft); color: var(--text); border-radius: 2px; padding: 0 1px; }
+mark[data-sev='high'] { box-shadow: inset 2px 0 0 var(--danger); }
+mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
+
+/* — listes (sources, candidatures, historique, reglages) — */
+.rowlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.rowlist li { border: 1px solid var(--line); border-radius: var(--rc); padding: var(--s4) var(--s5); background: var(--raised); }
+.rowlist li b { font-weight: 600; }
+.rowlist li .meta { margin-top: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.row-actions { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); flex-wrap: wrap; }
+.meta, .journal li, .result .meta, .countline { font-variant-numeric: tabular-nums; }
+
+/* — historique des campagnes : une ligne par campagne, lisible d'un coup d'oeil — */
+.run-line { display: grid; grid-template-columns: minmax(0, 1fr) 90px 168px; gap: var(--s3); align-items: center; }
+.run-line .counts { display: flex; gap: var(--s3); flex-wrap: wrap; color: var(--muted); font-size: var(--t-sm); }
+.run-line .counts b { color: var(--text); font-weight: 600; }
+.run-line .best { font-size: var(--t-title); font-weight: 600; text-align: right; }
+.run-line .best i { font-style: normal; font-size: var(--t-sm); color: var(--faint); }
+.run-line .row-actions { display: grid; gap: var(--s1); margin-top: 0; }
+.run-line .row-actions button { width: 100%; }
+
+/* les tableaux que l'application ecrit : la preuve d'une campagne */
+.exportbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s4); }
+.exportbar span { color: var(--faint); font-size: var(--t-sm); }
+.verdict { margin: 0; max-width: var(--measure); }
+
+/* — panneau hors-flux (copilote, reglages) : une sortie a la portee — */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, .45);
+  backdrop-filter: blur(2px);
+  animation: fade var(--m-close) var(--ease);
+  z-index: 20;
+}
+.panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(400px, 94vw);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: var(--s5);
+  z-index: 21;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: var(--s3);
+  overflow: hidden;
+  animation: slide var(--m-panel) var(--ease-travel) both;
+}
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.panel h2 { font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.panel-body { overflow: auto; display: grid; gap: var(--s2); align-content: start; }
+.panel-foot { display: grid; gap: var(--s2); }
+.turn { font-size: var(--t-body); padding: var(--s2); border-radius: var(--radius); white-space: pre-wrap; }
+.turn b { font-weight: 600; color: var(--text); }
+.turn[data-role='user'] { background: var(--raised); color: var(--text); }
+
+/* le mouvement n'explique que des changements d'etat ; la rangee ne danse pas */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* les cartes etroites : les trames a colonnes deviennent une suite de blocs */
+@container (max-width: 520px) {
   .run-line { grid-template-columns: minmax(0, 1fr); }
+  .run-line .best { text-align: left; }
   .run-line .row-actions { display: flex; flex-wrap: wrap; margin-top: var(--s2); }
   .run-line .row-actions button { width: auto; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .result { grid-template-columns: 72px minmax(0, 1fr); }
+}
+
+/* les regles de page etroite viennent en dernier : elles repondent aux regles de
+ * base, pas l'inverse (une regle egale ecrite plus tot est ecrasee) */
+@media (max-width: 1100px) {
+  /* la fenetre etroite devient une page qui defile : pas de negociation de colonnes */
+  .app { display: block; height: auto; }
+  .rail, .surface { overflow: visible; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s4) var(--s5); }
+  .surface { padding: var(--s4) var(--s5) var(--s6); }
+  .masthead { padding: var(--s3) var(--s5) var(--s2); }
+}
+@media (max-width: 900px) {
+  .masthead-inner { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .commandbar, .commandbar input { width: 100%; }
+  .grid2, .run-line { grid-template-columns: minmax(0, 1fr); }
+  .run-line .row-actions { display: flex; flex-wrap: wrap; margin-top: var(--s2); }
+  .run-line .row-actions button { width: auto; }
+  .result { grid-template-columns: 72px minmax(0, 1fr); }
+  .card { padding: var(--s4) var(--s5) var(--s5); }
+}
+@media (max-width: 480px) {
+  /* a la largeur d'un telephone : une page qui defile, pas de deraylement lateral */
+  .masthead { padding: var(--s3); }
+  .rail, .surface { padding-inline: var(--s4); }
+  .card { padding: var(--s4) var(--s5) var(--s5); }
+  .panel { width: 100vw; }
+  .result { grid-template-columns: minmax(0, 1fr); }
+  .score-col { display: flex; align-items: baseline; gap: var(--s2); }
 }

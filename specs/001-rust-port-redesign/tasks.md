@@ -162,3 +162,24 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] La classe `off-grid` (16) et `collide` (14) : le gate attend des sections de page pleine, GoToWork est un espace de travail à trois voies — aucune remise posée
 - [ ] Portée au clavier de `Ctrl+K`, `Ctrl+Entrée`, `↑/↓` : les handlers sont écrits, la livraison est refusée par l'automatisation
 - [ ] WTTJ authentifié : la liste des candidatures de l'utilisateur n'est pas atteinte (corps de page vide, données rendues par JavaScript)
+
+## Dixième passe : la recherche guide le classement, et l'historique s'ouvre (le 2 décembre)
+
+- [x] La requête tape dans la notation : blend 45/25/10/20 (compétences, ancienneté, titre du CV, pertinence de la recherche), tests `une_recherche_full_stack_fait_remonter_une_vraie_offre_full_stack`, `une_recherche_vide_note_comme_avant`
+- [x] Les variantes `full stack` / `fullstack` / `full-stack` sont un seul signal ; un intitulé « front end » ne compte pas comme full-stack (mesuré 0,40 de pertinence)
+- [x] La description d'offre lettre à lettre est recollée avant la notation (`une_description_lettre_a_lettre_est_recollee_avant_la_notation`) ; la lecture MCP normalisée est gardée dans `scripts/scrape_offres.py`
+- [x] Mesure avant/après sur les 60 offres réelles : full-stack dans le classement 2 → 11, première note 92 → 80, les 5 premières notes sont des offres full-stack
+- [x] Campagne pleine stack prouvée dans l'application après remise à zéro de l'état : course persistée `done`, 11 offres, 11 notes, 6 envoyées, les 6 envois sont des postes full-stack
+- [x] Trois tableaux écrits par les boutons de l'interface dans un fichier choisi, puis relus : notes (4 396 octets), historique (240), suivi des candidatures (2 462)
+- [x] L'interface est écrite à partir du fil de travail (`wireframe.md`) : la recherche entre en premier, l'accord vit sur la ligne de résultat, la voie d'état est à gauche, le copilote est un panneau, la nav locale se réduit à quatre destinations
+- [x] Mesures de composition : aucun déraylement latéral à 320, 390, 900, 1180, 1440 (cause : la nav locale en `flex-wrap` rendait 400 px de largeur minimale en Chrome) ; 0 cible sous 28 px (avant 4) ; texte qui se lit à 16 px avec `max-width: 62ch` (mesuré 534,75 px)
+- [x] Échelle de type mesurée 12/14/16/18/22/28, ratios 1,17 à 1,37 ; contrastes recalculés après les changements de corps, tous ≥ 4,5 (de 4,63 à 12,1)
+- [x] L'historique ouvre sa campagne dans la surface de travail (« Ouvrir les résultats »), la palette a « Relire la dernière campagne »
+- [x] Le trait de la navigation locale suit la hauteur visible dans l'écran, pas l'`intersectionRatio` : vérifié, « Résultats » est marqué après l'ouverture
+- [x] La ligne d'état de l'IA dit « IA non réglée » quand rien n'est configuré (la source dit *Missing*, pas *To configure*)
+- [x] Gate de la source anti-slop : **GATE: OPEN 70**, sans dispense — le désaccord (page vs surface de travail) est écrit
+- [x] Suite Rust : **168 tests, 0 échec**, clippy sans avertissement ; TypeScript sans erreur ; interface 18,47 kB CSS (gzip 4,46), 181,41 kB JS (gzip 57,52) ; NSIS 4,13 MiB, MSI 5,94 MiB
+- [ ] La frappe au clavier dans l'application n'est pas livrée par l'automatisation Windows ; ↑/↓ et Entrée dans la liste sont écrits, leur livraison n'est pas prouvée
+- [ ] `aria-live` est posé ; aucune lecture par assistant n'a été faite
+- [ ] WTTJ (500 après connexion, corps de page vide), Indeed (403) et France Travail (identifiants) ne sont pas fonctionnels en direct ; la liste des candidatures du compte WTTJ n'est pas atteinte
+- [ ] L'intégration continue n'est pas en place

@@ -14,7 +14,7 @@ use tokio::sync::oneshot;
 use gotowork_core::chatbot::{build_chat_context, Chatbot};
 use gotowork_core::hash::unique_id;
 use gotowork_core::location::{filter_jobs, filter_log_line};
-use gotowork_core::matcher::match_jobs;
+use gotowork_core::matcher::match_jobs_with_query;
 use gotowork_core::provider::{Fetch, HttpFetch, LocalAiProvider, Log};
 use gotowork_core::run_manager::{RunCallbacks, SearchRunManager};
 use gotowork_core::sources::{FranceTravailJobSource, JobSource, JsonApiJobSource, LocalFileJobSource, ManualJobSource, RssJobSource};
@@ -333,7 +333,8 @@ impl Service {
         }
 
         *cb.jobs.lock().unwrap() = jobs.clone();
-        manager.set_matches(match_jobs(&cv, &jobs, req.mode));
+        // la recherche tapee par l'utilisateur fait partie de la notation
+        manager.set_matches(match_jobs_with_query(&cv, &jobs, req.mode, &req.query));
         Ok(manager.execute().await)
     }
 

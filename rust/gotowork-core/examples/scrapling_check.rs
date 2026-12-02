@@ -5,7 +5,7 @@
 
 use gotowork_core::cv::parse::parse_cv_file;
 use gotowork_core::location::filter_jobs;
-use gotowork_core::matcher::match_jobs;
+use gotowork_core::matcher::match_jobs_with_query;
 use gotowork_core::sources::{JobSource, LocalFileJobSource};
 use gotowork_core::types::{LocationFilter, SearchMode};
 
@@ -14,6 +14,7 @@ async fn main() {
     let file = std::env::args().nth(1).unwrap_or_else(|| "D:/tmp/gtw/offres-li.json".to_string());
     let cv_path = std::env::args().nth(2).unwrap_or_else(|| "D:/tmp/gtw/real-cv.pdf".to_string());
     let zone = std::env::args().nth(3).unwrap_or_else(|| "Paris".to_string());
+    let query = std::env::args().nth(4).unwrap_or_else(|| "".to_string());
 
     let src = LocalFileJobSource::new(file.clone(), Some("Scrapling".to_string()));
     let jobs = match src.search("").await {
@@ -47,9 +48,13 @@ async fn main() {
     let kept = filter_jobs(jobs, &zone);
     println!("offres dans la zone {} : {}", zone.region.clone().unwrap(), kept.len());
 
-    let scored = match_jobs(&cv, &kept, SearchMode::Basic);
-    println!("offres notées : {}", scored.len());
+    let mut scored = match_jobs_with_query(&cv, &kept, SearchMode::Basic, &query);
+    // l'interface trie par note décroissante, l'exemple montre le meme ordre
+    scored.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+    println!("offres notées : {} (recherche « {} »)", scored.len(), if query.is_empty() { "aucune" } else { &query });
     let by_id: std::collections::HashMap<_, _> = kept.iter().map(|j| (j.id.as_str(), j)).collect();
+    let full = scored.iter().filter(|s| gotowork_core::matcher::is_fullstack_title(by_id[s.job_id.as_str()].title.as_str())).count();
+    println!("offres full-stack dans le classement : {full}");
     for s in scored.iter().take(10) {
         let j = by_id[s.job_id.as_str()];
         println!(
