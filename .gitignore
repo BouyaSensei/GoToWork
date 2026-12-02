@@ -1,31 +1,37 @@
-# Dependencies
-node_modules/
-
-# Build output
-dist/
-release/
-
-# Logs & local state
-*.log
-npm-debug.log*
-.DS_Store
-Thumbs.db
-
-# Local AI / secrets — never commit keys or models
-.env
-.env.*
-*.local
-
-# Editor
-.vscode/*
-!.vscode/extensions.json
-.idea/
-
-# Rust build output
-rust/target/
-
-# UI build output and dependencies
-rust/ui/dist/
-rust/ui/node_modules/
-# Tauri generated files
-rust/gotowork-app/gen/
+# fichiers de travail
+tmp-*.png
+rust/ui/new-render.txt
+rust/AppState.ts
+rust/Application.ts
+rust/ApplicationStatus.ts
+rust/AtsCheck.ts
+rust/AtsReport.ts
+rust/AtsSystemName.ts
+rust/AtsSystemReport.ts
+rust/ChatContext.ts
+rust/ChatMessage.ts
+rust/ChatRole.ts
+rust/ContactInfo.ts
+rust/CvAiOutcome.ts
+rust/CvAiReport.ts
+rust/CvHighlight.ts
+rust/CvHighlightOutcome.ts
+rust/CvSeverity.ts
+rust/CvSkillGroup.ts
+rust/JobPosting.ts
+rust/JobSourceConfig.ts
+rust/JobSourceKind.ts
+rust/LocationFilter.ts
+rust/LogEntry.ts
+rust/LogLevel.ts
+rust/MatchScore.ts
+rust/ParsedCV.ts
+rust/PendingApproval.ts
+rust/ProviderConfig.ts
+rust/ProviderHealth.ts
+rust/ProviderKind.ts
+rust/RunStatus.ts
+rust/SearchMode.ts
+rust/SearchRun.ts
+rust/SeniorityBand.ts
+rust/UserProfile.ts
