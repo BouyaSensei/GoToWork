@@ -50,21 +50,22 @@
   --warn: hsl(var(--hue-warn) 62% 62%);
   --danger: hsl(var(--hue-danger) 68% 66%);
 
-  --t-display: 1.4rem;
-  --t-title: 1.02rem;
-  --t-body: 0.9rem;
-  --t-meta: 0.76rem;
-  --t-eyebrow: 0.68rem;
-  --lead: 1.55;
+  --t-display: 1.45rem;
+  --t-title: 1.1rem;
+  --t-body: 0.95rem;
+  --t-meta: 0.82rem;
+  --t-eyebrow: 0.72rem;
+  --lead: 1.6;
 
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 14px;
-  --s4: 22px;
-  --s6: 40px;
+  --s1: 6px;
+  --s2: 10px;
+  --s3: 20px;
+  --s4: 30px;
+  --s5: 46px;
+  --s6: 64px;
   --radius: 4px;
-  --rc: 10px;          /* panneaux */
-  --rk: 7px;           /* contrôles */
+  --rc: 12px;          /* panneaux */
+  --rk: 8px;           /* contrôles */
   --shade: 0 1px 2px hsl(var(--hue) 40% 2% / 45%), 0 8px 24px hsl(var(--hue) 40% 2% / 25%);
   --ease: cubic-bezier(0.22, 0.6, 0.2, 1);
 
@@ -73,11 +74,12 @@
 
 /* le confort de lecture est un réglage de l'application, pas un habillage */
 :root[data-density='compact'] {
-  --s2: 6px;
-  --s3: 10px;
-  --s4: 16px;
-  --lead: 1.4;
-  --t-body: 0.85rem;
+  --s2: 8px;
+  --s3: 14px;
+  --s4: 20px;
+  --s5: 28px;
+  --lead: 1.45;
+  --t-body: 0.87rem;
 }
 
 :root[data-theme='light'] {
@@ -262,12 +264,28 @@ kbd {
 .tracker li[data-done='yes'] b::after { content: ' ✓'; color: var(--success); }
 .tracker li[data-done='todo'] b { color: var(--text); }
 
+/* — tete de section : la meme forme pour toutes, avec une ligne d'explication — */
+.section-head { display: grid; gap: var(--s2); margin: 0 0 var(--s4); }
+.section-head .eyebrow { margin: 0; }
+.section-head h3 {
+  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
+  font-size: var(--t-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.section-head p { margin: 0; color: var(--muted); font-size: var(--t-meta); max-width: 70ch; }
+
+/* les tableaux que l'application ecrit : la preuve d'une campagne */
+.exportbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s3); }
+.exportbar span { color: var(--faint); font-size: var(--t-meta); }
+
 /* — cartes — */
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--rc);
-  padding: var(--s3) var(--s4) var(--s4);
+  padding: var(--s4) var(--s5) var(--s5);
   box-shadow: var(--shade);
   /* le filet du haut marque la surface élevée sans borderure épaisse */
   background-image: linear-gradient(var(--panel), var(--panel)), linear-gradient(var(--line-strong), var(--line-strong));
@@ -283,24 +301,24 @@ kbd {
   margin: 0 0 var(--s3);
 }
 .eyebrow b { color: var(--accent); font-weight: 700; }
-.card + .card { margin-top: var(--s3); }
+.card + .card { margin-top: var(--s4); }
 
 /* — surface de travail — */
 .surface {
   grid-area: surface;
-  padding: var(--s4);
+  padding: var(--s5);
   overflow: auto;
   display: grid;
-  gap: var(--s3);
+  gap: var(--s4);
   align-content: start;
 }
-.field { display: grid; gap: var(--s1); }
+.field { display: grid; gap: var(--s2); }
 .field label { font-size: var(--t-meta); color: var(--muted); letter-spacing: 0.04em; }
 input, select, textarea {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--rk);
-  padding: 8px 10px;
+  padding: 10px 12px;
   color: var(--text);
   transition: border-color .16s var(--ease);
 }
@@ -320,8 +338,8 @@ button {
   border-radius: var(--rk);
   border: 1px solid var(--line-strong);
   background: var(--raised);
-  padding: 8px 14px;
-  min-height: 32px;
+  padding: 10px 16px;
+  min-height: 38px;
   cursor: pointer;
   transition: transform .12s var(--ease), background .16s var(--ease), border-color .16s var(--ease), box-shadow .16s var(--ease);
 }
@@ -338,7 +356,7 @@ button.primary:hover:not(:disabled) { background: var(--accent-deep); border-col
 button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
 button.ghost:hover { color: var(--text); border-color: var(--line-strong); }
 button.danger { color: var(--danger); border-color: hsl(var(--hue-danger) 28% 34%); background: transparent; }
-button.small { padding: 4px 9px; font-size: var(--t-meta); }
+button.small { padding: 6px 11px; font-size: var(--t-meta); min-height: 30px; }
 button.linklike { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
 
 /* — la barre d'action principale, avec son raccourci visible — */
@@ -352,13 +370,13 @@ button.linklike { background: none; border: none; padding: 0; color: var(--accen
 /* une liste longue se lit par morceaux : le bouton dit combien d'offres il ajoute */
 .more { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
 .more button { min-height: 32px; padding: 4px 12px; }
-.results { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.results { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s3); }
 .result {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s2);
+  gap: var(--s3);
   align-items: center;
-  padding: var(--s2) var(--s3);
+  padding: var(--s3) var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--rc);
   background: var(--raised);
@@ -501,3 +519,33 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* — historique des campagnes : une ligne par campagne, lisible d'un coup d'oeil — */
+.rowlist { gap: var(--s3); }
+.rowlist li { padding: var(--s3) var(--s4); border-radius: var(--rc); }
+.rowlist li .meta { margin-top: var(--s1); }
+
+.runs { display: grid; gap: var(--s2); }
+.run-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--s3);
+  align-items: center;
+}
+.run-line .counts { display: flex; gap: var(--s3); flex-wrap: wrap; color: var(--muted); font-size: var(--t-meta); }
+.run-line .counts b { color: var(--text); font-weight: 600; }
+.run-line .best {
+  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
+  font-size: var(--t-title);
+  font-weight: 600;
+  text-align: right;
+}
+.run-line .best i { font-style: normal; font-size: var(--t-meta); color: var(--faint); }
+@media (max-width: 1100px) { .run-line { grid-template-columns: minmax(0, 1fr); } .run-line .best { text-align: left; } }
+
+/* les zones de reglages et le rail respirent comme la surface */
+.rail { padding: var(--s5) var(--s4); gap: var(--s5); }
+.copilot { padding: var(--s4); gap: var(--s3); }
+.drawer { padding: var(--s5); }
+.tracker { gap: var(--s3); }
+.tracker li { padding: var(--s1) 0; }

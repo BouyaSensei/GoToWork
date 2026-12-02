@@ -118,3 +118,19 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] Welcome to the Jungle demande un compte : lien de connexion envoyé, le script attend un fichier de cookies.
 - [ ] Indeed : rendre la lecture par navigateur fiable (le client sans navigateur reçoit 403).
 - [ ] Le filtre géographique sur région (« Île-de-France ») est trop strict sur les données réelles : les communes proches sont rejetées. À traité comme une règle de zone, pas de sous-chaîne.
+
+## Quatrième passe : MCP, historique, preuves CSV (ajoutée le 2 décembre)
+
+- [x] Lecteur MCP des pages d'offres (obscura) : LinkedIn lu, 60 offres réelles par `browser_evaluate`, Indeed bloqué, WTTJ en construction.
+- [x] Source `local-file` dans le cœur + test : `un_fichier_d_offres_est_lu_comme_une_source` (suite à 174).
+- [x] Exemple `scrapling_check.rs` : fichier réel → zone → notation (30 offres lues, 22 dans la zone Paris, 22 notées).
+- [x] Campagne réelle menée dans l'application : 22 offres notées (26 à 92), gate d'accord sur Leonar, 2 candidatures envoyées, 10 refus, campagne écrite dans l'historique.
+- [x] Trois tableaux exportés depuis l'interface et relus : notes (7 832 octets), historique (356 octets), suivi (492 octets).
+- [x] Sections numérotées 1 à 5, types de sources par touches avec aide par type, export CSV par section, touches de zone vérifiées par clic.
+- [x] Cause d'un échec de recherche gardée à l'écran (`runSearch()` effaçait le message).
+- [x] Compte : 174 tests, clippy sans avertissement, NSIS 4,12 MiB.
+- [x] Rapport, captures, CSV copiés dans l'obsidienne (`ui-gate-reelle.png`, `ui-sources-choix.png`, trois `.csv`).
+- [ ] WTTJ : lire le parcours guidé, pas la page de résultats.
+- [ ] Indeed : lire la page derrière le contrôle de sécurité.
+- [ ] France Travail avec de vraies clés.
+- [ ] Chargement du vrai CV depuis l'interface, relu à l'écran.

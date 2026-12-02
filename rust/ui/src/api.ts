@@ -29,6 +29,8 @@ export interface ApprovalRequest {
 export const api = {
   parseCv: (filePath: string) => invoke('parse_cv', { filePath }) as Promise<ParsedCV>,
   pickFile: () => invoke('pick_file') as Promise<string | null>,
+  pickJsonFile: () => invoke('pick_json_file') as Promise<string | null>,
+  pickSavePath: (name: string) => invoke('pick_save_path', { name }) as Promise<string | null>,
   cvGet: () => invoke('cv_get') as Promise<ParsedCV | null>,
   cvSave: (cv: ParsedCV) => invoke('cv_save', { cv }) as Promise<void>,
   cvClear: () => invoke('cv_clear') as Promise<void>,
@@ -54,6 +56,9 @@ export const api = {
 
   sourceList: () => invoke('source_list') as Promise<JobSourceConfig[]>,
   sourceSave: (source: JobSourceConfig) => invoke('source_save', { source }) as Promise<void>,
+  historyList: () => invoke('history_list') as Promise<SearchRun[]>,
+  exportTable: (kind: string, path: string, runId?: string) =>
+    invoke('export_table', { kind, path, runId }) as Promise<string>,
   sourceRemove: (id: string) => invoke('source_remove', { id }) as Promise<void>,
 
   applications: () => invoke('applications_list') as Promise<import('./bindings').Application[]>,

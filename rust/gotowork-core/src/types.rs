@@ -399,6 +399,8 @@ pub enum JobSourceKind {
     Json,
     /// The France Travail (Pôle emploi) official API.
     FranceTravail,
+    /// A file of offers written by the reading script (`scripts/scrape_offres.py`).
+    LocalFile,
 }
 
 /// A configured job source persisted for the whole project.
@@ -566,6 +568,9 @@ pub struct AppState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cv: Option<ParsedCV>,
     pub job_sources: Vec<JobSourceConfig>,
+    /// Les dernieres recherches, pour l'historique a l'ecran et le tableau CSV.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub search_runs: Vec<SearchRun>,
 }
 /// What the copilot knows about the current situation: injected into the system
 /// message so it can answer "how is my search going?" without inventing.

@@ -7,7 +7,7 @@
 /// existing `gotowork-state.json` is read as-is.
 use std::path::{Path, PathBuf};
 
-use crate::types::AppState;
+use crate::types::{AppState, SearchRun};
 
 pub const STATE_FILE: &str = "gotowork-state.json";
 
@@ -47,6 +47,21 @@ impl Store {
         Ok(self.cache.clone().unwrap())
     }
 
+    /// Garde la memoire des campagnes : la recherche qui vient de se terminer est
+    /// ajoutee a la fin, et les plus anciennes au-dela de 50 disparaissent.
+    pub const MAX_RUNS: usize = 50;
+
+    pub fn add_run(&mut self, run: SearchRun) -> Result<AppState, String> {
+        let state = self.cache.as_mut().ok_or("Store not initialized — call init() first.")?;
+        state.search_runs.push(run);
+        if state.search_runs.len() > Self::MAX_RUNS {
+            let excess = state.search_runs.len() - Self::MAX_RUNS;
+            state.search_runs.drain(0..excess);
+        }
+        self.persist()?;
+        Ok(self.cache.clone().unwrap())
+    }
+
     /// Write to a temp file, then rename.
     fn persist(&self) -> Result<(), String> {
         let cache = self.cache.as_ref().ok_or("Store not initialized")?;
@@ -75,6 +90,7 @@ fn fresh() -> AppState {
         application_history: Vec::new(),
         cv: None,
         job_sources: Vec::new(),
+        search_runs: Vec::new(),
     }
 }
 
@@ -89,6 +105,7 @@ fn migrate(s: AppState) -> AppState {
         application_history: s.application_history,
         cv: s.cv,
         job_sources: s.job_sources,
+        search_runs: s.search_runs,
     }
 }
 
@@ -249,10 +266,47 @@ mod tests {
             app.status = crate::types::ApplicationStatus::Interview;
         })
         .unwrap();
-
         let mut reread = Store::new(&dir);
         let after = reread.init().unwrap();
         assert_eq!(after.application_history[0].status, crate::types::ApplicationStatus::Interview);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Une recherche terminee entre dans l'historique, est relue par une seconde
+    /// instance de l'application, et les 50 dernieres campagnes seulement sont gardees.
+    #[test]
+    fn une_campagne_terminee_entre_dans_l_historique_et_est_lisible_apres() {
+        let dir = tmp_dir();
+        let mut store = Store::new(&dir);
+        store.init().unwrap();
+        let run = crate::types::SearchRun {
+            id: "run_1".into(),
+            mode: crate::types::SearchMode::Hybrid,
+            query: "développeur front end".into(),
+            created_at: 1_764_547_200_000,
+            status: crate::types::RunStatus::Done,
+            jobs: vec![],
+            results: vec![],
+            applied_job_ids: vec![],
+            log: vec![],
+            pending_approval: None,
+        };
+        store.add_run(run).unwrap();
+
+        let mut reread = Store::new(&dir);
+        let state = reread.init().unwrap();
+        assert_eq!(state.search_runs.len(), 1);
+        assert_eq!(state.search_runs[0].id, "run_1");
+        assert_eq!(state.search_runs[0].query, "développeur front end");
+
+        for i in 0..60 {
+            let mut r = state.search_runs[0].clone();
+            r.id = format!("run_{i}");
+            reread.add_run(r).unwrap();
+        }
+        let capped = reread.get().unwrap();
+        assert_eq!(capped.search_runs.len(), Store::MAX_RUNS);
+        assert_eq!(capped.search_runs.last().unwrap().id, "run_59");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

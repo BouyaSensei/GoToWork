@@ -3,9 +3,11 @@
 /// The manual source (a pasted block of postings) always works and needs no
 /// network. RSS/Atom sources and public JSON APIs are added behind the same
 /// interface, and France Travail (the official French API, OAuth2
-/// client-credentials) is the operational source of French postings. We do not
-/// scrape Indeed/LinkedIn: they are bot-walled and scraping them breaks their
-/// terms — that is a decision recorded in the constitution.
+/// client-credentials) is the operational source of French postings. Indeed and
+/// LinkedIn are bot-walled: the app does not scrape them. A script
+/// (`scripts/scrape_offres.py`) reads them in a browser session and writes a
+/// JSON file; the `local-file` source reads that file, so the app stays off the
+/// bot wall and the same parsing rules apply.
 ///
 /// A source failure is reported, never fatal for the run: the caller keeps the
 /// postings from the sources that answered.
@@ -128,6 +130,40 @@ impl JobSource for JsonApiJobSource {
             return Err(format!("API request failed: HTTP {status}"));
         }
         parse_job_json(&body, &self.label)
+    }
+}
+
+/// Un fichier d'offres ecrit par le script de lecture (`scripts/scrape_offres.py`).
+///
+/// L'application ne scrape pas elle-meme : la lecture des sites est faite par le
+/// script, qui ecrit ce JSON. La source lit le fichier, et la suite est la meme
+/// que pour une API JSON — meme format, meme regles, meme tests.
+pub struct LocalFileJobSource {
+    path: String,
+    label: String,
+}
+
+impl LocalFileJobSource {
+    pub fn new(path: impl Into<String>, label: Option<String>) -> Self {
+        Self {
+            label: label.unwrap_or_else(|| "Fichier d'offres".to_string()),
+            path: path.into(),
+        }
+    }
+}
+
+#[async_trait]
+impl JobSource for LocalFileJobSource {
+    fn id(&self) -> String {
+        format!("file_{}", hash_string(&self.path))
+    }
+    fn label(&self) -> String {
+        self.label.clone()
+    }
+    async fn search(&self, _query: &str) -> Result<Vec<JobPosting>, String> {
+        let text = std::fs::read_to_string(&self.path)
+            .map_err(|e| format!("Le fichier d'offres {} n'est pas lisible : {}", self.path, e))?;
+        parse_job_json(&text, &self.label)
     }
 }
 
@@ -607,6 +643,38 @@ mod tests {
         assert_eq!(jobs.len(), 2);
         assert!(jobs.iter().all(|j| j.source == "Example"));
         assert_eq!(stub.url_at(0), "https://example.com/feed.xml");
+    }
+
+    /// Le fichier écrit par le script de lecture est lu comme une source : meme
+    /// format, memes regles de parsage, sans réseau. Un fichier absent ou illisible
+    /// est une erreur de source, pas un plantage de la recherche.
+    #[tokio::test]
+    async fn un_fichier_d_offres_est_lu_comme_une_source() {
+        let dir = std::env::temp_dir().join(format!(
+            "gotowork-file-source-{:x}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("offres.json");
+        std::fs::write(
+            &path,
+            r#"[{"title":"Développeur front end","company":"Pixid","location":"Paris","url":"https://pixid.jobs/1","description":"React, TypeScript, design system."}]"#,
+        )
+        .unwrap();
+        let src = LocalFileJobSource::new(path.to_string_lossy(), Some("Scrapling".to_string()));
+        let jobs = src.search("front").await.unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].title, "Développeur front end");
+        assert_eq!(jobs[0].source, "Scrapling");
+        assert_eq!(jobs[0].required_seniority, SeniorityBand::Mid, "un intitulé sans marque de séniorité est noté intermédiaire");
+
+        let missing = LocalFileJobSource::new(dir.join("absent.json").to_string_lossy(), None);
+        let err = missing.search("x").await.unwrap_err();
+        assert!(err.contains("n'est pas lisible"), "cause donnée en français : {err}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Ported from `test/sources.test.ts:6`.

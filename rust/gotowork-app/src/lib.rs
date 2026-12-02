@@ -17,7 +17,8 @@ use gotowork_core::location::{filter_jobs, filter_log_line};
 use gotowork_core::matcher::match_jobs;
 use gotowork_core::provider::{Fetch, HttpFetch, LocalAiProvider, Log};
 use gotowork_core::run_manager::{RunCallbacks, SearchRunManager};
-use gotowork_core::sources::{FranceTravailJobSource, JobSource, JsonApiJobSource, ManualJobSource, RssJobSource};
+use gotowork_core::sources::{FranceTravailJobSource, JobSource, JsonApiJobSource, LocalFileJobSource, ManualJobSource, RssJobSource};
+use gotowork_core::csv;
 use gotowork_core::store::Store;
 use gotowork_core::types::*;
 
@@ -285,6 +286,7 @@ impl Service {
                     self.fetch.clone(),
                 ))),
                 JobSourceKind::Json => sources.push(Arc::new(JsonApiJobSource::new(cfg.url, Some(cfg.label), self.fetch.clone()))),
+                JobSourceKind::LocalFile => sources.push(Arc::new(LocalFileJobSource::new(cfg.url, Some(cfg.label)))),
                 _ => sources.push(Arc::new(RssJobSource::new(cfg.url, Some(cfg.label), self.fetch.clone()))),
             }
         }
@@ -392,6 +394,31 @@ impl Service {
         self.state().unwrap_or_default().application_history
     }
 
+    /// L'historique des campagnes, de la plus ancienne a la plus recente.
+    pub fn history(&self) -> Vec<SearchRun> {
+        self.state().unwrap_or_default().search_runs
+    }
+
+    /// Les tableaux que l'application ecrit : preuve lisible d'une campagne,
+    /// ouvrable dans un tableur, sans l'application.
+    pub fn export_table(&self, kind: &str, run_id: Option<&str>, path: &str) -> Result<String, String> {
+        let state = self.state()?;
+        let csv = match kind {
+            "results" => {
+                let run = match run_id {
+                    Some(id) => state.search_runs.iter().find(|r| r.id == id),
+                    None => state.search_runs.last(),
+                };
+                csv::results_csv(run.ok_or("Aucune recherche à exporter : lancez une recherche.")?)
+            }
+            "history" => csv::history_csv(&state.search_runs),
+            "applications" => csv::applications_csv(&state.application_history),
+            other => return Err(format!("Tableau inconnu : {other}")),
+        };
+        std::fs::write(path, csv).map_err(|e| format!("Le fichier {} n'a pas pu être écrit : {}", path, e))?;
+        Ok(path.to_string())
+    }
+
     /// Le suiveur de candidatures est une action de l'interface : le statut
     /// d'une candidature est écrit dans le projet, pas dans le copiloté.
     pub fn set_application_status(&self, id: &str, status: ApplicationStatus) -> Result<Application, String> {
@@ -455,6 +482,12 @@ impl RunCallbacks for AppRunCb {
 
     fn on_status(&self, run: &SearchRun) {
         let _ = self.service.app.emit("search:status", run);
+        // la campagne terminee entre dans l'historique du projet : l'ecran et le
+        // tableau CSV la relisent
+        if matches!(run.status, RunStatus::Done | RunStatus::Error) {
+            let mut store = self.service.store.lock().unwrap();
+            let _ = store.add_run(run.clone());
+        }
     }
 }
 
@@ -508,6 +541,36 @@ async fn pick_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
         .add_filter("Document", &["pdf", "docx", "txt", "md"])
         .set_title("Choisir le CV")
         .pick_file(move |path| {
+            let _ = tx.send(path.map(|p| p.to_string()));
+        });
+    rx.await.map_err(|e: tokio::sync::oneshot::error::RecvError| e.to_string())
+}
+
+#[tauri::command]
+async fn pick_json_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    // le fichier d'offres produit par le script de lecture
+    use tauri_plugin_dialog::DialogExt;
+    let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
+    app.dialog()
+        .file()
+        .add_filter("Offres", &["json"])
+        .set_title("Choisir le fichier d'offres")
+        .pick_file(move |path| {
+            let _ = tx.send(path.map(|p| p.to_string()));
+        });
+    rx.await.map_err(|e: tokio::sync::oneshot::error::RecvError| e.to_string())
+}
+
+#[tauri::command]
+async fn pick_save_path(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
+    // la destination du tableau est choisie par l'utilisateur, dans la fenetre du systeme
+    use tauri_plugin_dialog::DialogExt;
+    let (tx, rx) = tokio::sync::oneshot::channel::<Option<String>>();
+    app.dialog()
+        .file()
+        .set_title("Enregistrer le tableau")
+        .set_file_name(&name)
+        .save_file(move |path| {
             let _ = tx.send(path.map(|p| p.to_string()));
         });
     rx.await.map_err(|e: tokio::sync::oneshot::error::RecvError| e.to_string())
@@ -590,6 +653,21 @@ async fn applications_list(svc: tauri::State<'_, Svc>) -> Result<Vec<Application
 }
 
 #[tauri::command]
+async fn history_list(svc: tauri::State<'_, Svc>) -> Result<Vec<SearchRun>, String> {
+    Ok(svc.history())
+}
+
+#[tauri::command]
+async fn export_table(
+    svc: tauri::State<'_, Svc>,
+    kind: String,
+    path: String,
+    run_id: Option<String>,
+) -> Result<String, String> {
+    svc.export_table(&kind, run_id.as_deref(), &path)
+}
+
+#[tauri::command]
 async fn application_set_status(
     svc: tauri::State<'_, Svc>,
     id: String,
@@ -637,6 +715,10 @@ pub fn run() {
             search_run, search_approve,
             source_list, source_save, source_remove,
             applications_list,
+            history_list,
+            export_table,
+            pick_json_file,
+            pick_save_path,
             application_set_status,
             open_external,
             chat_ask, chat_reset

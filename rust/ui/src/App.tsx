@@ -17,6 +17,19 @@ const APP_STATUS_LABEL: Record<string, string> = {
   draft: 'brouillon', submitted: 'envoyée', interview: 'entretien',
   offer: 'offre reçue', rejected: 'refusée', withdrawn: 'retirée',
 };
+const KIND_LABEL: Record<string, string> = {
+  rss: 'flux RSS', json: 'API JSON', 'france-travail': 'France Travail', 'local-file': 'fichier d’offres',
+};
+const KIND_LONG: Record<string, string> = {
+  rss: 'Flux RSS / Atom', json: 'API JSON', 'france-travail': 'France Travail',
+  'local-file': 'Fichier d’offres (lecture Scrapling)',
+};
+const KIND_HINT: Record<string, string> = {
+  rss: 'Le flux est relu à chaque recherche. Une URL de flux, en https.',
+  json: 'Une API JSON d’offres. Les champs titre, société, lieu, description sont lus.',
+  'france-travail': 'L’API officielle de France Travail. Il faut un compte (identifiant et clé).',
+  'local-file': 'Le fichier écrit par scripts/scrape_offres.py. Il est relu à chaque recherche, sans réseau.',
+};
 const MODE_LABEL: Record<string, string> = {
   basic: 'Recommandations seules',
   hybrid: 'Envoi après accord',
@@ -97,6 +110,18 @@ function rich(text: string): ReactNode[] {
   return parts;
 }
 
+function SectionHead({ n, title, desc, live }: { n: string; title: string; desc: string; live?: boolean }) {
+  // la meme forme pour toutes les sections : un numero, ce que la section fait,
+  // et une ligne qui dit ce qu'on y gagne
+  return (
+    <div className="section-head">
+      <p className="eyebrow" aria-live={live ? 'polite' : undefined}><b>{n}</b> · {title}</p>
+      <h3>{title}</h3>
+      <p>{desc}</p>
+    </div>
+  );
+}
+
 function units(text: string) {
   const out: string[] = [];
   for (let i = 0; i < text.length; i += 1) out.push(text[i]);
@@ -125,6 +150,8 @@ export default function App() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [sources, setSources] = useState<JobSourceConfig[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [history, setHistory] = useState<SearchRun[]>([]);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [run, setRun] = useState<SearchRun | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
@@ -168,11 +195,18 @@ export default function App() {
       setProfile(await api.profileGet());
       setSources(await api.sourceList());
       setApplications(await api.applications());
+      setHistory(await api.historyList());
       setHealth(await api.activeProviderHealth());
       const active = await api.providerList();
       setActiveId(active.find((p) => p.enabled)?.id ?? null);
     })();
-    const offStatus = api.onSearchStatus((r) => { rowRefs.current = []; setShown(PAGE); setRun(r); });
+    const offStatus = api.onSearchStatus((r) => {
+      rowRefs.current = [];
+      setShown(PAGE);
+      setRun(r);
+      // la campagne terminee est relue depuis le projet : l'historique a l'ecran
+      if (r.status === 'done' || r.status === 'error') void api.historyList().then(setHistory);
+    });
     const offApproval = api.onSearchApproval((a) => {
       setRun((prev) => (prev ? { ...prev, pendingApproval: { jobId: a.jobId, title: a.title, company: a.company } } : prev));
     });
@@ -216,6 +250,8 @@ export default function App() {
     { id: 'ai', label: 'Relire le CV avec l’IA', run: () => void reviewCv() },
     { id: 'offers', label: 'Ajouter une source d’offres', run: () => focus('sources') },
     { id: 'track', label: 'Aller aux candidatures', run: () => focus('applications') },
+    { id: 'history', label: 'Aller à l’historique des recherches', run: () => focus('history') },
+    { id: 'export', label: 'Exporter les résultats en tableau CSV', run: () => run && void exportTable('results', `notes-${run.id}.csv`, run.id) },
     { id: 'chat', label: 'Poser une question au copilote', hint: 'Ctrl+K', run: () => { setCopilotOpen(true); focus('chat'); } },
     { id: 'settings', label: 'Ouvrir les réglages', hint: 'Ctrl+,', run: () => setSettingsOpen(true) },
     { id: 'theme', label: `Basculer en thème ${theme === 'light' ? 'sombre' : 'clair'}`, hint: 'Ctrl+Shift+T', run: toggleTheme },
@@ -224,12 +260,25 @@ export default function App() {
   ].filter((a) => {
     if (a.id === 'search') return searchReady;
     if (a.id === 'ai') return cvReady && aiAvailable;
+    if (a.id === 'export') return run !== null && run.results.length > 0;
     if (a.id === 'chat') return aiAvailable;
     if (a.id === 'clear') return cvReady;
     return true;
   });
 
   const filtered = actions.filter((a) => a.label.toLowerCase().includes(paletteQuery.toLowerCase()));
+
+  // la preuve d'une campagne : un tableau CSV écrit où vous le choisissez
+  async function exportTable(kind: 'results' | 'history' | 'applications', name: string, runId?: string) {
+    const path = await api.pickSavePath(name);
+    if (!path) return;
+    try {
+      const written = await api.exportTable(kind, path, runId);
+      setExportMsg(`Tableau écrit : ${written}`);
+    } catch (e) {
+      setExportMsg(String(e));
+    }
+  }
 
   async function pickCv() {
     const path = await api.pickFile();
@@ -258,7 +307,10 @@ export default function App() {
   }
 
   async function runSearch() {
-    if (!cv) return;
+    if (!cv) {
+      setBusy('Aucun CV dans le projet — chargez-le depuis « CV du projet ».');
+      return;
+    }
     setBusy('Recherche en cours…');
     try {
       const result = await api.runSearch({
@@ -268,10 +320,11 @@ export default function App() {
         location: { country: country.trim() || undefined, region: region.trim() || undefined },
       });
       setRun(result);
+      setBusy(null);
     } catch (e) {
+      // la cause reste affichée : effacer le message faisait disparaître la raison
       setBusy(String(e));
     }
-    setBusy(null);
   }
 
   async function sendChat(text?: string) {
@@ -392,7 +445,11 @@ export default function App() {
         </div>
 
         <section className="card" id="cv">
-          <p className="eyebrow"><b>1</b> · Votre CV</p>
+          <SectionHead
+            n="1"
+            title="Votre CV"
+            desc="Il sert à noter les offres. Il reste sur votre machine : l’IA ne le voit que si vous demandez une relecture."
+          />
           {cv ? (
             <>
               <p className="identity">{cv.contact.name ?? 'CV sans nom détecté'}</p>
@@ -426,12 +483,16 @@ export default function App() {
         </section>
 
         <section className="card" id="sources">
-          <p className="eyebrow"><b>2</b> · D’où viennent les offres</p>
+          <SectionHead
+            n="2"
+            title="D’où viennent les offres"
+            desc="Un flux se relit à chaque recherche. Un fichier d’offres écrit par le script de lecture se lit aussi, sans réseau."
+          />
           {sources.length > 0 && (
             <ul className="rowlist">
               {sources.map((s) => (
                 <li key={s.id}>
-                  {s.label} · {s.kind ?? 'rss'}<br />
+                  {s.label} · {KIND_LABEL[s.kind ?? 'rss'] ?? s.kind}<br />
                   <span className="meta">{s.url}</span>
                   <div className="row-actions">
                     <button className="small danger" onClick={async () => { await api.sourceRemove(s.id); setSources(await api.sourceList()); }}>Retirer</button>
@@ -445,16 +506,21 @@ export default function App() {
             <input id="source-label" value={newSource.label} onChange={(e) => setNewSource({ ...newSource, label: e.target.value })} placeholder="Flux d’une entreprise" />
           </div>
           <div className="field" style={{ marginTop: 'var(--s2)' }}>
-            <label htmlFor="source-kind">Type</label>
-            <select id="source-kind" value={newSource.kind} onChange={(e) => setNewSource({ ...newSource, kind: e.target.value })}>
-              <option value="rss">Flux RSS / Atom</option>
-              <option value="json">API JSON</option>
-              <option value="france-travail">France Travail</option>
-            </select>
+            <label id="source-kind-label">Type de source</label>
+            <div className="chips" aria-labelledby="source-kind-label">
+              {(['rss', 'json', 'france-travail', 'local-file'] as const).map((k) => (
+                <button key={k} className="chip" aria-pressed={newSource.kind === k} aria-label={KIND_LONG[k]}
+                  onClick={() => setNewSource({ ...newSource, kind: k })}>{KIND_LABEL[k]}</button>
+              ))}
+            </div>
+            <p className="meta">{KIND_HINT[newSource.kind]}</p>
           </div>
           <div className="field" style={{ marginTop: 'var(--s2)' }}>
-            <label htmlFor="source-url">URL</label>
-            <input id="source-url" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })} placeholder="https://…" />
+            <label htmlFor="source-url">{newSource.kind === 'local-file' ? 'Chemin du fichier' : 'URL'}</label>
+            <input id="source-url" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })} placeholder={newSource.kind === 'local-file' ? 'D:/tmp/gtw/offres.json' : 'https://…'} />
+            {newSource.kind === 'local-file' && (
+              <button className="small ghost" onClick={async () => { const p = await api.pickJsonFile(); if (p) setNewSource({ ...newSource, url: p }); }}>Choisir le fichier</button>
+            )}
           </div>
           <div className="row-actions">
             <button className="primary small" disabled={!newSource.label.trim() || !newSource.url.trim()} onClick={async () => {
@@ -476,7 +542,11 @@ export default function App() {
 
       <main className="surface">
         <section className="card" id="search">
-          <p className="eyebrow"><b>3</b> · Rechercher et candidater</p>
+          <SectionHead
+            n="3"
+            title="Rechercher et candidater"
+            desc="Le mode dit ce qui est envoyé sans demander. La zone géographique filtre les offres avant la notation."
+          />
           <div className="field">
             <label htmlFor="query">Que cherchez-vous ?</label>
             <input id="query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="react, node, rust…" />
@@ -564,7 +634,15 @@ export default function App() {
 
         {run && (
           <section className="card" id="results">
-            <p className="eyebrow" aria-live="polite"><b>Résultats</b> · {run.results.length} offre(s) · statut : {STATUS_LABEL[run.status] ?? run.status}</p>
+            <SectionHead
+              n="Résultats"
+              title="Offres classées"
+              desc={run.results.length === 0 ? 'Aucune offre ne garde la zone et la correspondance demandées.' : 'La note dit la correspondance. ↑ / ↓ lisent la liste, Entrée ouvre l’offre.'}
+              live
+            />
+            <p className="eyebrow" aria-live="polite" style={{ marginTop: 'calc(-1 * var(--s2))' }}>
+              <b>{run.results.length}</b> offre(s) · statut : {STATUS_LABEL[run.status] ?? run.status} · {run.jobs.length} offre(s) sur les sources consultées
+            </p>
             {run.results.length === 0 ? (
               <div className="state">
                 <h3>Aucune offre ne correspond</h3>
@@ -631,13 +709,69 @@ export default function App() {
                     <span className="meta">{rest} restante(s)</span>
                   </p>
                 )}
+                <div className="exportbar">
+                  <button className="small ghost" onClick={() => void exportTable('results', `notes-${run.id}.csv`, run.id)}>Exporter ce tableau (CSV)</button>
+                  <span>une ligne par offre : note, intitulé, société, lien, raison du score</span>
+                </div>
               </>
             )}
           </section>
         )}
 
+        <section className="card" id="history">
+          <SectionHead
+            n="5"
+            title="Historique des recherches"
+            desc="Chaque campagne garde ses offres, ses notes et ses envois. Les tableaux CSV se relisent dans un tableur, sans l’application."
+          />
+          {exportMsg && <p className="note" role="status">{exportMsg}</p>}
+          {history.length === 0 ? (
+            <div className="state">
+              <h3>Aucune campagne enregistrée</h3>
+              <p>Lancez une recherche : la campagne terminée reste dans ce projet.</p>
+            </div>
+          ) : (
+            <ul className="rowlist">
+              {[...history].reverse().map((r) => (
+                <li key={r.id}>
+                  <div className="run-line">
+                    <div>
+                      <b>{r.query}</b>
+                      <p className="meta">
+                        {new Date(Number(r.createdAt)).toLocaleDateString('fr-FR')} · {MODE_LABEL[r.mode] ?? r.mode} · {STATUS_LABEL[r.status] ?? r.status}
+                      </p>
+                      <div className="counts">
+                        <span><b>{r.results.length}</b> offres notées</span>
+                        <span><b>{r.appliedJobIds.length}</b> envoyées</span>
+                        <span><b>{Math.round(Math.max(0, ...r.results.map((s) => s.score * 100)))}</b> meilleure note</span>
+                      </div>
+                    </div>
+                    <div className="best" aria-label={`meilleure note ${Math.round(Math.max(0, ...r.results.map((s) => s.score * 100)))} sur 100`}>
+                      {Math.round(Math.max(0, ...r.results.map((s) => s.score * 100)))}<i>/100</i>
+                    </div>
+                    <div className="row-actions">
+                      <button className="small ghost" onClick={() => void exportTable('results', `notes-${r.id}.csv`, r.id)}>Exporter les notes</button>
+                      <button className="small ghost" onClick={() => focus('search')}>Refaire la recherche</button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {history.length > 0 && (
+            <div className="exportbar">
+              <button className="small ghost" onClick={() => void exportTable('history', 'historique-gotowork.csv')}>Exporter l’historique (CSV)</button>
+              <span>une ligne par campagne : date, mode, recherche, statut, résultats</span>
+            </div>
+          )}
+        </section>
+
         <section className="card" id="applications">
-          <p className="eyebrow"><b>4</b> · Candidatures ({applications.length})</p>
+          <SectionHead
+            n="4"
+            title="Candidatures ({applications.length})"
+            desc="L’état d’une candidature se change ici, et la liste part dans un tableau CSV."
+          />
           {applications.length === 0 ? (
             <div className="state">
               <Mark kind="track" />
@@ -645,6 +779,7 @@ export default function App() {
               <p>Elles apparaîtront ici, avec le lien de l’offre. En mode « envoi après votre accord », elles n’apparaissent qu’après votre accord.</p>
             </div>
           ) : (
+            <>
             <ul className="rowlist">
               {applications.map((a) => (
                 <li key={a.id}>
@@ -669,12 +804,17 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            <div className="exportbar">
+              <button className="small ghost" onClick={() => void exportTable('applications', 'candidatures-gotowork.csv')}>Exporter le suivi (CSV)</button>
+              <span>une ligne par candidature : date, intitulé, société, état</span>
+            </div>
+            </>
           )}
         </section>
 
         {ai && (
           <section className="card" id="review">
-            <p className="eyebrow"><b>Relecture IA</b></p>
+            <SectionHead n="Relecture IA" title="Ce que l’IA voit dans votre CV" desc="La lecture est celle d’un système de tri de CV : notes, ecarts, corrections proposées." />
             {ai.ok && ai.report ? (
               <>
                 <p>{ai.report.verdict}</p>

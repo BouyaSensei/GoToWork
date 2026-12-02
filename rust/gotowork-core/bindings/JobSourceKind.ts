@@ -3,4 +3,4 @@
 /**
  * Feed format of a job source.
  */
-export type JobSourceKind = "rss" | "json" | "france-travail";
+export type JobSourceKind = "rss" | "json" | "france-travail" | "local-file";
