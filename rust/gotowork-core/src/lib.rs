@@ -9,7 +9,7 @@
 //! - `matcher` / `explain` — scoring them and saying why an offer is not a
 //!   candidate.
 //! - `provider` / `ai_review` / `ai_highlight` / `chatbot` — the local AI.
-//! - `cv` / `ats` / `slop` — reading a CV and auditing it.
+//! - `cv` / `ats` — reading a CV and auditing it.
 //! - `store` / `run_manager` / `service` — persistence and the search run.
 
 pub mod explain;
@@ -26,7 +26,6 @@ pub mod ai_highlight;
 pub mod chatbot;
 pub mod csv;
 pub mod ai_review;
-pub mod slop;
 pub mod cv;
 /// Shared stubs for tests, including the integration tests under `tests/`.
 #[cfg(any(test, feature = "test-util"))]

@@ -1,0 +1,11 @@
+{
+ "page": "rust/ui/dist/index.html",
+ "url": null,
+ "root": "rust/ui/dist",
+ "kind": "software",
+ "category": "recherche d'offres, notation et candidatures",
+ "primary": "Lancer la recherche",
+ "rounds": 3,
+ "start": "2026-12-02T15:53:38.213Z",
+ "by": "gate.mjs --start"
+}

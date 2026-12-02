@@ -3,10 +3,15 @@ import type { Application } from "./Application";
 import type { JobSourceConfig } from "./JobSourceConfig";
 import type { ParsedCV } from "./ParsedCV";
 import type { ProviderConfig } from "./ProviderConfig";
+import type { SearchRun } from "./SearchRun";
 import type { UserProfile } from "./UserProfile";
 
 export type AppState = { version: number, providers: Array<ProviderConfig>, activeProviderId?: string | null, profile: UserProfile, applicationHistory: Array<Application>, 
 /**
  * The project CV, persisted once inserted — used by every view.
  */
-cv?: ParsedCV | null, jobSources: Array<JobSourceConfig>, };
+cv?: ParsedCV | null, jobSources: Array<JobSourceConfig>, 
+/**
+ * Les dernieres recherches, pour l'historique a l'ecran et le tableau CSV.
+ */
+searchRuns?: Array<SearchRun>, };

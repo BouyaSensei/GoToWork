@@ -140,3 +140,25 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Cause de la texte empilé trouvée : les media queries répondent à la **largeur de la fenêtre**, alors que les colonnes sont fixées (rail 320, copilote 352) — la voie de travail fait 401 px dans une fenêtre de 1180, et les colonnes `auto` (notes, boutons) volaient la place du texte.
 - [x] Corrigé par **requêtes de conteneur** : la carte déclare `container-type: inline-size`, les trames à colonnes deviennent une suite de blocs quand la carte fait moins de 520 px ; les colonnes de notes et d'actions ont une largeur fixée (90 px, 168 px), le texte garde le reste. La voie de travail a un minimum de 420 px.
 - [x] Vérifié dans l'application relancée : la ligne d'historique porte « développeur front end » sur une ligne, « 02/12/2026 · Envoi après accord · terminé », « 22 offres notées · 2 envoyées ».
+
+## Sixième passe : la source anti-slop est lue et appliquée (ajoutée le 2 décembre)
+
+- [x] Source lue : post de BenjaminUIX sur les skills anti-slop, dépôt `Leonxlnx/taste-skill`, fichiers `SKILL.md`, `references/system.md`, `references/gate.md`, `references/motion.md`, `scripts/gate.mjs`
+- [x] Échelle d'espacement de la source (4,8,12,16,24,32,48,64) écrite dans `styles.css`, l'ancienne échelle supprimée
+- [x] Durées de mouvement de la source (150,120,90,200,120,240) et une seule courbe : les tokens `--m-*` et `--ease` remplacent les durées écrites à la main
+- [x] Corps de texte à 16 px, labels à 13 px, le mode « Resserré » ne descend plus sous 16 px
+- [x] Capitalisation espacée retirée des titres, sous-titres et labels : `grep -n "text-transform: uppercase"` → 0 occurrence
+- [x] Lien d'évitement dans l'en-tête, liens de sections dans l'en-tête, cible `main id="top"` — vérifié dans l'arbre d'accessibilité
+- [x] Deux voies latérales égales (340 px), conteneur `.wrap` dans chaque section, gouttière `clamp(24px, 5vw, 120px)`
+- [x] Largeur de page mesurée avec Playwright à 320, 390, 1440 : `docW` égal à la largeur de la fenêtre, aucun déraillement latéral
+- [x] Interactions visibles : ligne survolée monte de 2 px, bouton pressé descend de 1 px en 90 ms, barre de note remplie sur 240 ms, apparition de ligne supprimée
+- [x] Gate lancé sur `rust/ui/dist/index.html` : rounds 1 → 40, 2 → 61, 3 → 70 findings ouverts, 36 avertissements, 0 waiver posé, consigné sans remise
+- [x] Module d'AI-slop retiré du cœur (`slop.rs`, 5 types, 5 tests, 5 bindings) : suite **164 tests, 0 échec** (174 avant), clippy sans avertissement, exécutable 17,62 MiB → **17,16 MiB**, NSIS **4,12 MiB**, MSI **5,93 MiB**
+- [x] Barres de recherche mesurées : Indeed = `Security Check` + `Additional Verification Required` + `cf-turnstile-response` (0 champ, 0 offre) ; WTTJ `/fr/jobs?query=…` = `Erreur 500` ; `/fr` = `Erreur 500` ; `/fr/account/applications` = `Erreur 404` renvoyé vers la connexion
+- [x] LinkedIn par la barre de recherche MCP : « développeur full stack télétravail », zone France → titre `3,000+ … Jobs in France`, 60 cartes ; description lue par `.css(".description__text")[0].get_all_text()`, identifiant d'offre pris sur les chiffres finaux du slug, 429 après quelques requêtes (attente 12 s), `fetch` intra-page refusé par CORS
+- [x] Source `Offres full stack (lecture MCP)` ajoutée par l'interface (type `Fichier d'offres`, chemin `D:/tmp/gtw/offres-fullstack.json`), confirmée dans l'état du projet : 2 sources
+- [x] Course lancée avec cette source dans l'interface, gate d'accord affichée (« GoToWork veut envoyer : Frontend Engineer - React Native chez Ornikar »), `Envoyer` cliqué, état relu : 6 candidatures dans le projet
+- [x] Consigné : la persistance d'une course se fait quand la course se termine ; la course en cours n'est pas encore écrite dans l'état relu
+- [ ] La classe `off-grid` (16) et `collide` (14) : le gate attend des sections de page pleine, GoToWork est un espace de travail à trois voies — aucune remise posée
+- [ ] Portée au clavier de `Ctrl+K`, `Ctrl+Entrée`, `↑/↓` : les handlers sont écrits, la livraison est refusée par l'automatisation
+- [ ] WTTJ authentifié : la liste des candidatures de l'utilisateur n'est pas atteinte (corps de page vide, données rendues par JavaScript)

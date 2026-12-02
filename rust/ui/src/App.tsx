@@ -387,10 +387,21 @@ export default function App() {
   return (
     <div className="app">
       <header className="masthead">
+        {/* le lien d'evitement est le premier enfant de l'en-tete, dans la langue de la page */}
+        <a className="skip-link" href="#top">Aller au travail</a>
+        <div className="wrap masthead-inner">
         <div className="wordmark">
           Go<span>To</span>Work
           <p>Recherche d’offres, CV, candidatures</p>
         </div>
+        {/* les sections sont atteignables depuis l'en-tete, pas seulement par la commande */}
+        <nav className="section-links" aria-label="Sections">
+          <a href="#cv">CV</a>
+          <a href="#sources">Sources</a>
+          <a href="#search">Recherche</a>
+          <a href="#applications">Candidatures</a>
+          <a href="#history">Historique</a>
+        </nav>
         <div className="commandbar">
           <input
             ref={commandRef}
@@ -427,6 +438,7 @@ export default function App() {
         </button>
         <button className="ghost" onClick={toggleTheme}>Thème {theme === 'light' ? 'sombre' : 'clair'} <kbd>Ctrl+Shift+T</kbd></button>
         <button className="ghost" onClick={() => setSettingsOpen(true)}>Réglages <kbd>Ctrl+,</kbd></button>
+        </div>
       </header>
 
       <nav className="rail">
@@ -450,6 +462,7 @@ export default function App() {
             title="Votre CV"
             desc="Il sert à noter les offres. Il reste sur votre machine : l’IA ne le voit que si vous demandez une relecture."
           />
+          <div className="wrap">
           {cv ? (
             <>
               <p className="identity">{cv.contact.name ?? 'CV sans nom détecté'}</p>
@@ -480,6 +493,7 @@ export default function App() {
               <button className="primary" onClick={() => void pickCv()}>Choisir un fichier (.pdf, .docx, .txt, .md)</button>
             </div>
           )}
+          </div>
         </section>
 
         <section className="card" id="sources">
@@ -488,6 +502,7 @@ export default function App() {
             title="D’où viennent les offres"
             desc="Un flux se relit à chaque recherche. Un fichier d’offres écrit par le script de lecture se lit aussi, sans réseau."
           />
+          <div className="wrap">
           {sources.length > 0 && (
             <ul className="rowlist">
               {sources.map((s) => (
@@ -536,17 +551,19 @@ export default function App() {
               <p>Coller des offres dans la zone de recherche suffit pour une campagne. Une source reste entre les campagnes.</p>
             </div>
           )}
+          </div>
         </section>
 
       </nav>
 
-      <main className="surface">
+      <main className="surface" id="top">
         <section className="card" id="search">
           <SectionHead
             n="3"
             title="Rechercher et candidater"
             desc="Le mode dit ce qui est envoyé sans demander. La zone géographique filtre les offres avant la notation."
           />
+          <div className="wrap">
           <div className="field">
             <label htmlFor="query">Que cherchez-vous ?</label>
             <input id="query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="react, node, rust…" />
@@ -630,6 +647,7 @@ export default function App() {
               </ul>
             </details>
           )}
+          </div>
         </section>
 
         {run && (
@@ -640,6 +658,7 @@ export default function App() {
               desc={run.results.length === 0 ? 'Aucune offre ne garde la zone et la correspondance demandées.' : 'La note dit la correspondance. ↑ / ↓ lisent la liste, Entrée ouvre l’offre.'}
               live
             />
+            <div className="wrap">
             <p className="eyebrow" aria-live="polite" style={{ marginTop: 'calc(-1 * var(--s2))' }}>
               <b>{run.results.length}</b> offre(s) · statut : {STATUS_LABEL[run.status] ?? run.status} · {run.jobs.length} offre(s) sur les sources consultées
             </p>
@@ -715,6 +734,7 @@ export default function App() {
                 </div>
               </>
             )}
+            </div>
           </section>
         )}
 
@@ -724,6 +744,7 @@ export default function App() {
             title="Historique des recherches"
             desc="Chaque campagne garde ses offres, ses notes et ses envois. Les tableaux CSV se relisent dans un tableur, sans l’application."
           />
+          <div className="wrap">
           {exportMsg && <p className="note" role="status">{exportMsg}</p>}
           {history.length === 0 ? (
             <div className="state">
@@ -764,6 +785,7 @@ export default function App() {
               <span>une ligne par campagne : date, mode, recherche, statut, résultats</span>
             </div>
           )}
+          </div>
         </section>
 
         <section className="card" id="applications">
@@ -772,6 +794,7 @@ export default function App() {
             title="Candidatures ({applications.length})"
             desc="L’état d’une candidature se change ici, et la liste part dans un tableau CSV."
           />
+          <div className="wrap">
           {applications.length === 0 ? (
             <div className="state">
               <Mark kind="track" />
@@ -810,11 +833,13 @@ export default function App() {
             </div>
             </>
           )}
+          </div>
         </section>
 
         {ai && (
           <section className="card" id="review">
             <SectionHead n="Relecture IA" title="Ce que l’IA voit dans votre CV" desc="La lecture est celle d’un système de tri de CV : notes, ecarts, corrections proposées." />
+            <div className="wrap">
             {ai.ok && ai.report ? (
               <>
                 <p>{ai.report.verdict}</p>
@@ -829,6 +854,7 @@ export default function App() {
                 <p>{ai.error}</p>
               </div>
             )}
+            </div>
           </section>
         )}
       </main>

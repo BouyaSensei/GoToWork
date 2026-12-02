@@ -276,59 +276,6 @@ pub struct AtsReport {
     pub recommendations: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum SlopSeverity {
-    High,
-    Medium,
-    Low,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum SlopCategory {
-    Overclaim,
-    Cliche,
-    Buzzword,
-    Vague,
-    Formatting,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SlopFinding {
-    pub id: String,
-    pub category: SlopCategory,
-    pub term: String,
-    pub count: u32,
-    pub severity: SlopSeverity,
-    pub suggestion: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum SlopVerdict {
-    Clean,
-    Mild,
-    Sloppy,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct SlopReport {
-    pub cv_file: String,
-    pub slop_score: f64,
-    pub findings: Vec<SlopFinding>,
-    pub verdict: SlopVerdict,
-    pub summary: String,
-}
-
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

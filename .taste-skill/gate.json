@@ -1,0 +1,2713 @@
+{
+ "start": "2026-12-02T15:53:38.213Z",
+ "round": 3,
+ "idle": 0,
+ "errors": 0,
+ "status": "open",
+ "history": [
+  {
+   "at": "2026-12-02T15:54:58.338Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 40,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-02T16:05:07.309Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 61,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-02T16:12:16.142Z",
+   "mode": "manual",
+   "status": "open",
+   "fails": 70,
+   "round": 3,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "rust/ui/dist/index.html",
+  "url": null,
+  "root": "rust/ui/dist",
+  "kind": "software",
+  "category": "recherche d'offres, notation et candidatures",
+  "primary": "Lancer la recherche",
+  "rounds": 3,
+  "start": "2026-12-02T15:53:38.213Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "f77af040b9a642e2:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "f77af040b9a642e2",
+ "page": "rust/ui/dist/index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "nav",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > nav.section-links",
+    "msg": "nav links wrap onto 2 rows",
+    "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "nav"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > nav.section-links"
+    ]
+   },
+   {
+    "check": "row-gap",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\"",
+    "msg": "fills 19% of its grid row and leaves 81% of it empty on the right",
+    "fix": "fill the row at this width: span the columns, or stack the split",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "row-gap"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\""
+    ]
+   },
+   {
+    "check": "button-styles",
+    "where": "(one screen)",
+    "msg": "5 button styles on one screen: soft, outline #2b3632 (\"Thème clair Ctrl+Shift+T\"); pill, outline #2b3632 (\"Île-de-France\"); soft, fill #5cbc99, outline #5cbc99 (\"Lancer la recherche\"); pill, fill #1e2724, outline #6a3d39 (\"IA à régler\"); pill, fill #5cbc99, outline #5cbc99 (\"Paris\"); the odd ones out: \"Lancer la recherche\", \"IA à régler\", \"Paris\"",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "button-styles"
+    ],
+    "wheres": [
+     "(one screen)"
+    ]
+   },
+   {
+    "check": "button-styles",
+    "where": "(the page)",
+    "msg": "5 button styles on the page: pill, fill #1e2724, outline #6a3d39 x1 (\"IA à régler\"); soft, outline #2b3632 x7 (\"Thème clair Ctrl+Shift+T\"); pill, fill #5cbc99, outline #5cbc99 x1 (\"Paris\"); pill, outline #2b3632 x5 (\"Île-de-France\"); soft, fill #5cbc99, outline #5cbc99 x2 (\"Lancer la recherche\")",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "button-styles"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "button-styles",
+    "where": "section#search > div.wrap > div.cta > button.primary \"Lancer la recherche\"",
+    "msg": "one button style (soft, fill #5cbc99, outline #5cbc99) in 2 heights: 35, 48px (\"Lancer la recherche\" 48px, \"Envoyer\" 35px)",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "button-styles"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.cta > button.primary \"Lancer la recherche\""
+    ]
+   },
+   {
+    "check": "same-action",
+    "where": "div.tracker > ol > li:nth-of-type(3) > button.small.ghost \"lancer la recherche\"",
+    "msg": "\"lancer la recherche\" appears 2 times in different looks: soft, outline #2b3632 and soft, fill #5cbc99, outline #5cbc99",
+    "fix": "draw one action the same way everywhere (only the nav copy may be one size smaller)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "same-action"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(3) > button.small.ghost \"lancer la recherche\""
+    ]
+   },
+   {
+    "check": "cta",
+    "where": "section#applications \"Candidatures ({applications.length})\"",
+    "msg": "the last section before the footer ends with no button",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "cta"
+    ],
+    "wheres": [
+     "section#applications \"Candidatures ({applications.length})\""
+    ]
+   },
+   {
+    "check": "copy-headline",
+    "where": "(the page)",
+    "msg": "the page has no visible h1",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headline"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "copy-headings",
+    "where": "aside#copilot > h2 \"Copilote\"",
+    "msg": "\"Copilote\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"Que voulez-vous savoir ?\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headings"
+    ],
+    "wheres": [
+     "aside#copilot > h2 \"Copilote\""
+    ]
+   },
+   {
+    "check": "copy-actions",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(3) \"Lyon\"",
+    "msg": "6 actions in the hero (\"Paris\", \"Île-de-France\", \"Lyon\", \"Télétravail\", \"Berlin\", \"Lancer la recherche\"); at most 2",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-actions"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.chips > button.chip:nth-of-type(3) \"Lyon\""
+    ]
+   },
+   {
+    "check": "heading-scale",
+    "where": "section#cv > div.section-head > h3 \"Votre CV\"",
+    "msg": "an h3 at 17.6px, as large as the smallest h2 (17.6px) or larger (and 2 more like it: \"Pas de CV dans ce projet\", \"D’où viennent les offres\")",
+    "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "heading-scale"
+    ],
+    "wheres": [
+     "section#cv > div.section-head > h3 \"Votre CV\""
+    ]
+   },
+   {
+    "check": "field-label",
+    "where": "header.masthead > div.wrap.masthead-inner > div.commandbar:nth-of-type(2) > input",
+    "msg": "a input[type=text] without a label you can see: only a placeholder (\"Une commande, ou le nom d’une \") names it",
+    "fix": "put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "field-label"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > div.commandbar:nth-of-type(2) > input"
+    ]
+   },
+   {
+    "check": "field-label",
+    "where": "textarea#chat",
+    "msg": "a textarea[type=textarea] without a label you can see: only a placeholder (\"Une question sur votre recherc\") names it",
+    "fix": "put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "field-label"
+    ],
+    "wheres": [
+     "textarea#chat"
+    ]
+   },
+   {
+    "check": "moment-none",
+    "where": "(the page)",
+    "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+    "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "moment-none"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "hero-screen",
+    "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+    "msg": "the hero ends at 905px on a 900px screen, 5px below the fold: it ends at the fold, 1px either way (SR-1)",
+    "fix": "make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-screen"
+    ],
+    "wheres": [
+     "section#search \"3 · Rechercher et candidaterRechercher e\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#history \"5 · Historique des recherchesHistorique \"",
+    "msg": "the section is 243px tall (0.3 screens), 657px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height",
+     "screen-short",
+     "screen-height"
+    ],
+    "wheres": [
+     "section#history \"5 · Historique des recherchesHistorique \"",
+     "#history section.card \"5 · Historique des recherchesHis\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#applications \"4 · Candidatures ({applications.length})\"",
+    "msg": "the section is 289px tall (0.3 screens), 611px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height",
+     "screen-short",
+     "screen-height"
+    ],
+    "wheres": [
+     "section#applications \"4 · Candidatures ({applications.length})\"",
+     "#applications section.card \"4 · Candidatures ({applications.\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+    "msg": "the section starts at 183px, 183px below the screen grid (0 x 900px): sections start on whole screens (SR-2)",
+    "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height",
+     "screen-short"
+    ],
+    "wheres": [
+     "section#search \"3 · Rechercher et candidaterRechercher e\"",
+     "#search section.card \"3 · Rechercher et candidaterRech\""
+    ]
+   },
+   {
+    "check": "section-air",
+    "where": "section#history \"5 · Historique des recherchesHistorique \"",
+    "msg": "the section shows no content: its content fills 0% of its 243px (55% or more) (SR-3)",
+    "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-air"
+    ],
+    "wheres": [
+     "section#history \"5 · Historique des recherchesHistorique \""
+    ]
+   },
+   {
+    "check": "section-air",
+    "where": "section#applications \"4 · Candidatures ({applications.length})\"",
+    "msg": "the section shows no content: its content fills 0% of its 289px (55% or more) (SR-3)",
+    "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-air"
+    ],
+    "wheres": [
+     "section#applications \"4 · Candidatures ({applications.length})\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root > div.app > header.masthead \"Aller au travailGoToWorkRecherche d’offr\"",
+    "msg": "the nav's content runs 100px from the left and 100px from the right: the page's container starts at 389px (one container, equal margins, 2px either way) (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root > div.app > header.masthead \"Aller au travailGoToWorkRecherche d’offr\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+    "msg": "the content of section 1 runs 389px from the left and 389px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "section#search \"3 · Rechercher et candidaterRechercher e\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "section#history \"5 · Historique des recherchesHistorique \"",
+    "msg": "the content of section 2 runs 389px from the left and 389px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (and 2 more like it: \"4 · Candidatures ({appli\", \"Aller au travailGoToWork\") (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "section#history \"5 · Historique des recherchesHistorique \""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root \"Aller au travailGoToWorkRecherche d’offr\"",
+    "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root \"Aller au travailGoToWorkRecherche d’offr\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root > div.app > header.masthead > a.skip-link \"Aller au travail\"",
+    "msg": "a box runs 12-147px, outside the container lines of the nav at 100-1340px: full width is for background layers and grounds only (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root > div.app > header.masthead > a.skip-link \"Aller au travail\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "section#search > div.wrap > div.state.warn > h3 \"Il manque un CV\"",
+    "msg": "2 text blocks start on a left line at x 403, 14px from the container's left: text starts on the container's left, or on one split line (x 675, 732, 789) (also \"Choisissez votre CV dans la zone\") (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.state.warn > h3 \"Il manque un CV\""
+    ]
+   },
+   {
+    "check": "row-lines",
+    "where": "section#search > div.wrap > div.grid3 \"ModeRecommandations seulesEnvoi après ac\"",
+    "msg": "a row of 2 items: its first item starts at 707px, the container's left line at 389px (2px either way) (SR-7)",
+    "fix": "start the row's first item on the container's left line and end its last on the right line, every item one height",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "row-lines"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.grid3 \"ModeRecommandations seulesEnvoi après ac\""
+    ]
+   },
+   {
+    "check": "row-gap",
+    "where": "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\"",
+    "msg": "fills 33% of its grid row and leaves 67% of it empty on the left",
+    "fix": "fill the row at this width: span the columns, or stack the split",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "row-gap"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\""
+    ]
+   },
+   {
+    "check": "pinned",
+    "where": "div#root > div.app > header.masthead \"Aller au travail GoToWork Recherche d’of\"",
+    "msg": "held on screen for 3.4 screens of scroll (position: sticky) while the page moves on",
+    "fix": "let the section scroll with the page",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "pinned"
+    ],
+    "wheres": [
+     "div#root > div.app > header.masthead \"Aller au travail GoToWork Recherche d’of\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.app > nav.rail > div.tracker > p \"0 étape sur 4 — le copilote vient quand \"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.app > nav.rail > div.tracker > p \"0 étape sur 4 — le copilote vient quand \""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(1) > b \"Choisissez votre CV\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(1) > b \"Choisissez votre CV\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(2) > b \"Donnez-lui des offres\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(2) > b \"Donnez-lui des offres\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(2) > i \"collez-en, ou ajoutez une source\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(2) > i \"collez-en, ou ajoutez une source\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(3) > b \"Lancez la recherche\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(3) > b \"Lancez la recherche\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(3) > i \"il manque un CV\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(3) > i \"il manque un CV\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(4) > b \"Connectez une IA\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(4) > b \"Connectez une IA\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.tracker > ol > li:nth-of-type(4) > i \"optionnel\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(4) > i \"optionnel\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#cv > div.wrap > div.state > button.primary \"Choisir un fichier (.pdf, .docx, .txt, .\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p.eyebrow)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#cv > div.wrap > div.state > button.primary \"Choisir un fichier (.pdf, .docx, .txt, .\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#cv > div.wrap > div.state > h3 \"Pas de CV dans ce projet\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2))",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#cv > div.wrap > div.state > h3 \"Pas de CV dans ce projet\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#cv > div.wrap > div.state > p \"Le CV reste sur votre machine. Il n’est \"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2))",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#cv > div.wrap > div.state > p \"Le CV reste sur votre machine. Il n’est \""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#sources > div.wrap > div.state > h3 \"Aucune source d’offres\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like button.primary.small)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#sources > div.wrap > div.state > h3 \"Aucune source d’offres\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#sources > div.wrap > div.state > p \"Coller des offres dans la zone de recher\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like button.primary.small)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#sources > div.wrap > div.state > p \"Coller des offres dans la zone de recher\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p.meta); 3 more in this section off the grid too (summary at 39px, h3 at 39px, p at 39px)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#history > div.wrap > div.state > h3 \"Aucune campagne enregistrée\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2)); 1 more in this section off the grid too (p at 39px)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#history > div.wrap > div.state > h3 \"Aucune campagne enregistrée\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "section#applications > div.wrap > div.state > h3 \"Aucune candidature\"",
+    "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2)); 1 more in this section off the grid too (p at 39px)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "section#applications > div.wrap > div.state > h3 \"Aucune candidature\""
+    ]
+   },
+   {
+    "check": "right-edge",
+    "where": "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\"",
+    "msg": "its right edge runs 13px past the content's right edge (365px, where 5 boxes end) (and 1 more like it: \"lancer la recherche\")",
+    "fix": "end it on the content's right edge, like the other blocks of its section",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "right-edge"
+    ],
+    "wheres": [
+     "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\""
+    ]
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(1)",
+    "msg": "the hero's main button \"Paris\" starts 1664px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "fold-action"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.chips > button.chip:nth-of-type(1)"
+    ]
+   },
+   {
+    "check": "off-viewport",
+    "where": "(the page)",
+    "msg": "the page is 771px wide on a 768px screen and scrolls sideways",
+    "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+    "widths": [
+     768
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-viewport"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > div.wordmark \"GoToWork Recherche d’offres, CV, candida\"",
+    "msg": "the words \"GoToWork Recherche d’offres, CV,\" lie over \"il manque un CV\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > div.wordmark \"GoToWork Recherche d’offres, CV, candida\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > div.wordmark > span \"To\"",
+    "msg": "the words \"To\" lie over \"il manque un CV\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > div.wordmark > span \"To\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\"",
+    "msg": "the words \"CV\" lie over \"Connectez une IA\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(2) \"Sources\"",
+    "msg": "the words \"Sources\" lie over \"Connectez une IA\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(2) \"Sources\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\"",
+    "msg": "the words \"IA à régler\" lie over \"Votre CV\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) \"Thème clair Ctrl+Shift+T\"",
+    "msg": "the words \"Thème clair Ctrl+Shift+T\" lie over \"Il sert à noter les offres. Il r\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) \"Thème clair Ctrl+Shift+T\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) > kbd \"Ctrl+Shift+T\"",
+    "msg": "the words \"Ctrl+Shift+T\" lie over \"Il sert à noter les offres. Il r\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) > kbd \"Ctrl+Shift+T\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(4) \"Candidatures\"",
+    "msg": "the words \"Candidatures\" lie over \"Un flux se relit à chaque recher\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(4) \"Candidatures\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\"",
+    "msg": "the words \"Historique\" lie over \"Un flux se relit à chaque recher\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\"",
+    "msg": "the words \"Réglages Ctrl+,\" lie over \"API JSON\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) > kbd \"Ctrl+,\"",
+    "msg": "the words \"Ctrl+,\" lie over \"France Travail\": two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) > kbd \"Ctrl+,\""
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "div.wrap > div.field:nth-of-type(2) > div.chips > button.chip:nth-of-type(1) \"flux RSS\"",
+    "msg": "a 69x31px tap target (and 3 more like it on this screen): 0px from the next one (\"Réglages Ctrl+,\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "div.wrap > div.field:nth-of-type(2) > div.chips > button.chip:nth-of-type(1) \"flux RSS\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > div.commandbar > input",
+    "msg": "the card div.commandbar > input lies over the button \"Paris\" (50x31px of it)",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > div.commandbar > input"
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(1) \"Paris\"",
+    "msg": "a 50x31px tap target (and 4 more like it on this screen): 0px from the next one (\"\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "section#search > div.wrap > div.chips > button.chip:nth-of-type(1) \"Paris\""
+    ]
+   },
+   {
+    "check": "tap-size",
+    "where": "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\"",
+    "msg": "a 270x21px tap target: 0px from the next one (\"Réglages Ctrl+,\"), so a thumb lands on the wrong one",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "tap-size"
+    ],
+    "wheres": [
+     "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > div.wordmark > p \"Recherche d’offres, CV, candidatures\"",
+    "msg": "the words \"Recherche d’offres, CV, candidat\" lie over \"Historique des recherches\" of another section: two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > div.wordmark > p \"Recherche d’offres, CV, candidatures\""
+    ]
+   },
+   {
+    "check": "collide",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(3) \"Recherche\"",
+    "msg": "the words \"Recherche\" lie over \"Historique des recherches\" of another section: two lines in one place",
+    "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+    "widths": [
+     320
+    ],
+    "from": "consistency",
+    "ids": [
+     "collide"
+    ],
+    "wheres": [
+     "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(3) \"Recherche\""
+    ]
+   },
+   {
+    "check": "spill",
+    "where": "#search section.card \"3 · Rechercher et candidaterRech\"",
+    "msg": "x 364 to 1076, the page runs 389 to 1051",
+    "fix": "keep it inside the .wrap; nothing past the right edge",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "spill"
+    ],
+    "wheres": [
+     "#search section.card \"3 · Rechercher et candidaterRech\""
+    ]
+   },
+   {
+    "check": "spill",
+    "where": "#history section.card \"5 · Historique des recherchesHis\"",
+    "msg": "x 364 to 1076, the page runs 389 to 1051",
+    "fix": "keep it inside the .wrap; nothing past the right edge",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "spill"
+    ],
+    "wheres": [
+     "#history section.card \"5 · Historique des recherchesHis\""
+    ]
+   },
+   {
+    "check": "spill",
+    "where": "#applications section.card \"4 · Candidatures ({applications.\"",
+    "msg": "x 364 to 1076, the page runs 389 to 1051",
+    "fix": "keep it inside the .wrap; nothing past the right edge",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "spill"
+    ],
+    "wheres": [
+     "#applications section.card \"4 · Candidatures ({applications.\""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "#history section.card \"5 · Historique des recherchesHis\"",
+    "msg": "framed, 51px of #applications section.card \"4 · Candidatures ({applications.\" shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "#history section.card \"5 · Historique des recherchesHis\""
+    ]
+   },
+   {
+    "check": "hero-fold",
+    "where": "#search section.card \"3 · Rechercher et candidaterRech\"",
+    "msg": "starts at y 183, not under the nav",
+    "fix": "the hero fills the first screen alone, its button inside it",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "hero-fold"
+    ],
+    "wheres": [
+     "#search section.card \"3 · Rechercher et candidaterRech\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "copy-headings",
+    "where": "section#cv > div.wrap > div.state > h3 \"Pas de CV dans ce projet\"",
+    "msg": "the card title \"Pas de CV dans ce projet\" names no product, part, place or section (3 card titles like it) (and 2 more like it: \"Il manque un CV\", \"Aucune campagne enregist\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\"",
+    "msg": "\"IA à régler\" does not start with a verb (book, buy, try, start, get, see...) (and 12 more like it: \"Thème clair Ctrl+Shift+T\", \"Réglages Ctrl+,\", \"choisir un fichier\", \"régler l’IA\", ...)",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-buttons",
+    "where": "div.body > div.state > div.chips > button.chip:nth-of-type(3) \"Combien de candidatures ai-je envoyées ?\"",
+    "msg": "\"Combien de candidatures ai-je envoyées ?\" is 6 words (1 to 5)",
+    "fix": "label buttons with a verb and what the visitor gets (\"Book a room\", \"Start free trial\")",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "16 different button labels on the page (at most 10)",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-scale",
+    "where": "(the page)",
+    "msg": "the page has no visible h1",
+    "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "textarea#chat",
+    "msg": "two common left edges of one section 14px apart: 1117px (3 elements, like this one) and 1131px (5)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) \"Thème clair Ctrl+Shift+T\"",
+    "msg": "left edge at 1133.5px, 2.5px off a common edge of its section at 1131px (5 elements, like h3)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(2) \"Sources\"",
+    "msg": "\"Sources\" opens a section headed \"D’où viennent les offres\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-length",
+    "where": "section#search \"Rechercher et candidater\"",
+    "msg": "1 section over 90 words a screen outside the UI mocks (\"Rechercher et candidater\" 104); 63 words a screen across the page (190 words in 3 screens): a tech page says it in about 80 or fewer",
+    "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "skip-link",
+    "where": "div#root > div.app > header.masthead > a.skip-link \"Aller au travail\"",
+    "msg": "the first Tab stop is \"Aller au travail\", not a skip link: a keyboard user tabs through the whole nav on every visit",
+    "fix": "add the starter's skip link as the header's first child: <a class=\"skip-link\" href=\"#top\">Skip to content</a>",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "page-meta",
+    "where": "head \"GoToWork\"",
+    "msg": "no <meta name=\"description\">: a search result and a shared link show a scrap of the page instead",
+    "fix": "write a <title> \"Name: what it is for whom or where\" and a one-sentence description in other words (starter.html)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks og:title, og:description, og:image, twitter:card, an icon, theme-color: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "flush",
+    "where": "section#history > div.section-head > p.eyebrow > b \"5\"",
+    "msg": "its first line sits 19px under the top edge of section#history, where the ground changes",
+    "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "flush",
+    "where": "section#applications > div.section-head > p.eyebrow > b \"4\"",
+    "msg": "its first line sits 19px under the top edge of section#applications, where the ground changes",
+    "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > nav.section-links",
+    "msg": "nav links wrap onto 2 rows (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "overlap-text",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\"",
+    "msg": "lies over the text \"Il sert à noter les offres. Il reste sur\" (div.section-head > p:nth-of-type(2)) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move the box off the text (or the text off the box)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "overlap-text",
+    "where": "div#root > div.app > header.masthead \"Aller au travail GoToWork Recherche d’of\"",
+    "msg": "lies over the text \"Pas de CV dans ce projet\" (div.state > h3) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move the box off the text (or the text off the box)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "overlap-text",
+    "where": "header.masthead > div.wrap.masthead-inner > div.commandbar > input",
+    "msg": "lies over the text \"Pays\" (div.field:nth-of-type(2) > label) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move the box off the text (or the text off the box)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\"",
+    "msg": "a 39x35px tap target (and 4 more like it on this screen): under the 44px a phone needs (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\"",
+    "msg": "a 366x38px tap target: under the 44px a phone needs (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\"",
+    "msg": "a 122x35px tap target (and 3 more like it on this screen): under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.wrap > div.field:nth-of-type(2) > div.chips > button.chip:nth-of-type(1) \"flux RSS\"",
+    "msg": "a 69x31px tap target (and 3 more like it on this screen): under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(1) \"Paris\"",
+    "msg": "a 50x31px tap target (and 4 more like it on this screen): under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\"",
+    "msg": "a 340x21px tap target (and 1 more like it on this screen): under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "button-styles",
+    "where": "(the page)",
+    "msg": "5 button styles on the page: pill, fill #1e2724, outline #6a3d39 x1 (\"IA à régler\"); soft, outline #2b3632 x6 (\"Thème clair Ctrl+Shift+T\"); soft, fill #5cbc99, outline #5cbc99 x2 (\"Ajouter\"); pill, fill #5cbc99, outline #5cbc99 x1 (\"Paris\"); pill, outline #2b3632 x4 (\"Île-de-France\") (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "div.app > header.masthead > div.wrap.masthead-inner > div.wordmark \"GoToWork Recherche d’offres, CV, candida\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "header.masthead > div.wrap.masthead-inner > div.wordmark > p \"Recherche d’offres, CV, candidatures\"",
+    "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\"",
+    "msg": "left edge at 23px, 2px off the page margin at 25px (36 elements, like p.eyebrow) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "off-grid",
+    "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\"",
+    "msg": "left edge at 23px, 2px off the page margin at 25px (36 elements, like p.eyebrow) (inside a held section or scroll scene, whose motion --quick does not check)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(2)",
+    "msg": "the hero's second button \"Île-de-France\" starts 1664px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(3)",
+    "msg": "the hero's second button \"Lyon\" starts 1664px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(4)",
+    "msg": "the hero's second button \"Télétravail\" starts 1664px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(5)",
+    "msg": "the hero's second button \"Berlin\" starts 1703px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-action",
+    "where": "section#search > div.wrap > div.cta > button.primary",
+    "msg": "the hero's second button \"Lancer la recherche\" starts 1939px below the first screen (844px tall): it is not seen on load",
+    "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "section#search > div.wrap > details:nth-of-type(2) > summary \"Coller des offres\"",
+    "msg": "a 270x21px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-eyebrows",
+    "msg": "5 eyebrow or kicker labels",
+    "fix": "one or two a page; a heading that names the thing needs no label over it (references/copy-tells.md)",
+    "widths": [],
+    "from": "copy",
+    "where": "(the copy)",
+    "exact": false
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 62,
+   "layout": 13
+  }
+ },
+ "open": [
+  {
+   "check": "nav",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > nav.section-links",
+   "msg": "nav links wrap onto 2 rows",
+   "fix": "make the nav one bar from the content's left edge to its right edge, with every link and action inside it",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "nav"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > nav.section-links"
+   ]
+  },
+  {
+   "check": "row-gap",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\"",
+   "msg": "fills 19% of its grid row and leaves 81% of it empty on the right",
+   "fix": "fill the row at this width: span the columns, or stack the split",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "row-gap"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\""
+   ]
+  },
+  {
+   "check": "button-styles",
+   "where": "(one screen)",
+   "msg": "5 button styles on one screen: soft, outline #2b3632 (\"Thème clair Ctrl+Shift+T\"); pill, outline #2b3632 (\"Île-de-France\"); soft, fill #5cbc99, outline #5cbc99 (\"Lancer la recherche\"); pill, fill #1e2724, outline #6a3d39 (\"IA à régler\"); pill, fill #5cbc99, outline #5cbc99 (\"Paris\"); the odd ones out: \"Lancer la recherche\", \"IA à régler\", \"Paris\"",
+   "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "button-styles"
+   ],
+   "wheres": [
+    "(one screen)"
+   ]
+  },
+  {
+   "check": "button-styles",
+   "where": "(the page)",
+   "msg": "5 button styles on the page: pill, fill #1e2724, outline #6a3d39 x1 (\"IA à régler\"); soft, outline #2b3632 x7 (\"Thème clair Ctrl+Shift+T\"); pill, fill #5cbc99, outline #5cbc99 x1 (\"Paris\"); pill, outline #2b3632 x5 (\"Île-de-France\"); soft, fill #5cbc99, outline #5cbc99 x2 (\"Lancer la recherche\")",
+   "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "button-styles"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "button-styles",
+   "where": "section#search > div.wrap > div.cta > button.primary \"Lancer la recherche\"",
+   "msg": "one button style (soft, fill #5cbc99, outline #5cbc99) in 2 heights: 35, 48px (\"Lancer la recherche\" 48px, \"Envoyer\" 35px)",
+   "fix": "one primary and one secondary button: one shape, one height per size, one label size",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "button-styles"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.cta > button.primary \"Lancer la recherche\""
+   ]
+  },
+  {
+   "check": "same-action",
+   "where": "div.tracker > ol > li:nth-of-type(3) > button.small.ghost \"lancer la recherche\"",
+   "msg": "\"lancer la recherche\" appears 2 times in different looks: soft, outline #2b3632 and soft, fill #5cbc99, outline #5cbc99",
+   "fix": "draw one action the same way everywhere (only the nav copy may be one size smaller)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "same-action"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(3) > button.small.ghost \"lancer la recherche\""
+   ]
+  },
+  {
+   "check": "cta",
+   "where": "section#applications \"Candidatures ({applications.length})\"",
+   "msg": "the last section before the footer ends with no button",
+   "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "cta"
+   ],
+   "wheres": [
+    "section#applications \"Candidatures ({applications.length})\""
+   ]
+  },
+  {
+   "check": "copy-headline",
+   "where": "(the page)",
+   "msg": "the page has no visible h1",
+   "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headline"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "copy-headings",
+   "where": "aside#copilot > h2 \"Copilote\"",
+   "msg": "\"Copilote\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"Que voulez-vous savoir ?\")",
+   "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headings"
+   ],
+   "wheres": [
+    "aside#copilot > h2 \"Copilote\""
+   ]
+  },
+  {
+   "check": "copy-actions",
+   "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(3) \"Lyon\"",
+   "msg": "6 actions in the hero (\"Paris\", \"Île-de-France\", \"Lyon\", \"Télétravail\", \"Berlin\", \"Lancer la recherche\"); at most 2",
+   "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-actions"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.chips > button.chip:nth-of-type(3) \"Lyon\""
+   ]
+  },
+  {
+   "check": "heading-scale",
+   "where": "section#cv > div.section-head > h3 \"Votre CV\"",
+   "msg": "an h3 at 17.6px, as large as the smallest h2 (17.6px) or larger (and 2 more like it: \"Pas de CV dans ce projet\", \"D’où viennent les offres\")",
+   "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "heading-scale"
+   ],
+   "wheres": [
+    "section#cv > div.section-head > h3 \"Votre CV\""
+   ]
+  },
+  {
+   "check": "field-label",
+   "where": "header.masthead > div.wrap.masthead-inner > div.commandbar:nth-of-type(2) > input",
+   "msg": "a input[type=text] without a label you can see: only a placeholder (\"Une commande, ou le nom d’une \") names it",
+   "fix": "put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "field-label"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > div.commandbar:nth-of-type(2) > input"
+   ]
+  },
+  {
+   "check": "field-label",
+   "where": "textarea#chat",
+   "msg": "a textarea[type=textarea] without a label you can see: only a placeholder (\"Une question sur votre recherc\") names it",
+   "fix": "put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no label",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "field-label"
+   ],
+   "wheres": [
+    "textarea#chat"
+   ]
+  },
+  {
+   "check": "moment-none",
+   "where": "(the page)",
+   "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+   "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "moment-none"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "hero-screen",
+   "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+   "msg": "the hero ends at 905px on a 900px screen, 5px below the fold: it ends at the fold, 1px either way (SR-1)",
+   "fix": "make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-screen"
+   ],
+   "wheres": [
+    "section#search \"3 · Rechercher et candidaterRechercher e\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#history \"5 · Historique des recherchesHistorique \"",
+   "msg": "the section is 243px tall (0.3 screens), 657px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height",
+    "screen-short",
+    "screen-height"
+   ],
+   "wheres": [
+    "section#history \"5 · Historique des recherchesHistorique \"",
+    "#history section.card \"5 · Historique des recherchesHis\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#applications \"4 · Candidatures ({applications.length})\"",
+   "msg": "the section is 289px tall (0.3 screens), 611px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height",
+    "screen-short",
+    "screen-height"
+   ],
+   "wheres": [
+    "section#applications \"4 · Candidatures ({applications.length})\"",
+    "#applications section.card \"4 · Candidatures ({applications.\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+   "msg": "the section starts at 183px, 183px below the screen grid (0 x 900px): sections start on whole screens (SR-2)",
+   "fix": "make every section above it exactly one or two screens tall, so this one starts on a whole screen",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height",
+    "screen-short"
+   ],
+   "wheres": [
+    "section#search \"3 · Rechercher et candidaterRechercher e\"",
+    "#search section.card \"3 · Rechercher et candidaterRech\""
+   ]
+  },
+  {
+   "check": "section-air",
+   "where": "section#history \"5 · Historique des recherchesHistorique \"",
+   "msg": "the section shows no content: its content fills 0% of its 243px (55% or more) (SR-3)",
+   "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-air"
+   ],
+   "wheres": [
+    "section#history \"5 · Historique des recherchesHistorique \""
+   ]
+  },
+  {
+   "check": "section-air",
+   "where": "section#applications \"4 · Candidatures ({applications.length})\"",
+   "msg": "the section shows no content: its content fills 0% of its 289px (55% or more) (SR-3)",
+   "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-air"
+   ],
+   "wheres": [
+    "section#applications \"4 · Candidatures ({applications.length})\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root > div.app > header.masthead \"Aller au travailGoToWorkRecherche d’offr\"",
+   "msg": "the nav's content runs 100px from the left and 100px from the right: the page's container starts at 389px (one container, equal margins, 2px either way) (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root > div.app > header.masthead \"Aller au travailGoToWorkRecherche d’offr\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "section#search \"3 · Rechercher et candidaterRechercher e\"",
+   "msg": "the content of section 1 runs 389px from the left and 389px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "section#search \"3 · Rechercher et candidaterRechercher e\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "section#history \"5 · Historique des recherchesHistorique \"",
+   "msg": "the content of section 2 runs 389px from the left and 389px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (and 2 more like it: \"4 · Candidatures ({appli\", \"Aller au travailGoToWork\") (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "section#history \"5 · Historique des recherchesHistorique \""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root \"Aller au travailGoToWorkRecherche d’offr\"",
+   "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root \"Aller au travailGoToWorkRecherche d’offr\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root > div.app > header.masthead > a.skip-link \"Aller au travail\"",
+   "msg": "a box runs 12-147px, outside the container lines of the nav at 100-1340px: full width is for background layers and grounds only (SR-6)",
+   "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root > div.app > header.masthead > a.skip-link \"Aller au travail\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "section#search > div.wrap > div.state.warn > h3 \"Il manque un CV\"",
+   "msg": "2 text blocks start on a left line at x 403, 14px from the container's left: text starts on the container's left, or on one split line (x 675, 732, 789) (also \"Choisissez votre CV dans la zone\") (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.state.warn > h3 \"Il manque un CV\""
+   ]
+  },
+  {
+   "check": "row-lines",
+   "where": "section#search > div.wrap > div.grid3 \"ModeRecommandations seulesEnvoi après ac\"",
+   "msg": "a row of 2 items: its first item starts at 707px, the container's left line at 389px (2px either way) (SR-7)",
+   "fix": "start the row's first item on the container's left line and end its last on the right line, every item one height",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "row-lines"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.grid3 \"ModeRecommandations seulesEnvoi après ac\""
+   ]
+  },
+  {
+   "check": "row-gap",
+   "where": "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\"",
+   "msg": "fills 33% of its grid row and leaves 67% of it empty on the left",
+   "fix": "fill the row at this width: span the columns, or stack the split",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "row-gap"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\""
+   ]
+  },
+  {
+   "check": "pinned",
+   "where": "div#root > div.app > header.masthead \"Aller au travail GoToWork Recherche d’of\"",
+   "msg": "held on screen for 3.4 screens of scroll (position: sticky) while the page moves on",
+   "fix": "let the section scroll with the page",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "pinned"
+   ],
+   "wheres": [
+    "div#root > div.app > header.masthead \"Aller au travail GoToWork Recherche d’of\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.app > nav.rail > div.tracker > p \"0 étape sur 4 — le copilote vient quand \"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.app > nav.rail > div.tracker > p \"0 étape sur 4 — le copilote vient quand \""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(1) > b \"Choisissez votre CV\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(1) > b \"Choisissez votre CV\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(2) > b \"Donnez-lui des offres\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(2) > b \"Donnez-lui des offres\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(2) > i \"collez-en, ou ajoutez une source\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(2) > i \"collez-en, ou ajoutez une source\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(3) > b \"Lancez la recherche\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(3) > b \"Lancez la recherche\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(3) > i \"il manque un CV\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(3) > i \"il manque un CV\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(4) > b \"Connectez une IA\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(4) > b \"Connectez une IA\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.tracker > ol > li:nth-of-type(4) > i \"optionnel\"",
+   "msg": "left edge at 12px, 13px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(4) > i \"optionnel\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#cv > div.wrap > div.state > button.primary \"Choisir un fichier (.pdf, .docx, .txt, .\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p.eyebrow)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#cv > div.wrap > div.state > button.primary \"Choisir un fichier (.pdf, .docx, .txt, .\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#cv > div.wrap > div.state > h3 \"Pas de CV dans ce projet\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2))",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#cv > div.wrap > div.state > h3 \"Pas de CV dans ce projet\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#cv > div.wrap > div.state > p \"Le CV reste sur votre machine. Il n’est \"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2))",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#cv > div.wrap > div.state > p \"Le CV reste sur votre machine. Il n’est \""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#sources > div.wrap > div.state > h3 \"Aucune source d’offres\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like button.primary.small)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#sources > div.wrap > div.state > h3 \"Aucune source d’offres\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#sources > div.wrap > div.state > p \"Coller des offres dans la zone de recher\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like button.primary.small)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#sources > div.wrap > div.state > p \"Coller des offres dans la zone de recher\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p.meta); 3 more in this section off the grid too (summary at 39px, h3 at 39px, p at 39px)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#history > div.wrap > div.state > h3 \"Aucune campagne enregistrée\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2)); 1 more in this section off the grid too (p at 39px)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#history > div.wrap > div.state > h3 \"Aucune campagne enregistrée\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "section#applications > div.wrap > div.state > h3 \"Aucune candidature\"",
+   "msg": "left edge at 39px, 14px off the page margin at 25px (36 elements, like p:nth-of-type(2)); 1 more in this section off the grid too (p at 39px)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "section#applications > div.wrap > div.state > h3 \"Aucune candidature\""
+   ]
+  },
+  {
+   "check": "right-edge",
+   "where": "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\"",
+   "msg": "its right edge runs 13px past the content's right edge (365px, where 5 boxes end) (and 1 more like it: \"lancer la recherche\")",
+   "fix": "end it on the content's right edge, like the other blocks of its section",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "right-edge"
+   ],
+   "wheres": [
+    "div.tracker > ol > li:nth-of-type(1) > button.small.ghost \"choisir un fichier\""
+   ]
+  },
+  {
+   "check": "fold-action",
+   "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(1)",
+   "msg": "the hero's main button \"Paris\" starts 1664px below the first screen (844px tall): it is not seen on load",
+   "fix": "bring the hero's buttons onto the first screen: a shorter headline or line, the picture under the buttons",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "fold-action"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.chips > button.chip:nth-of-type(1)"
+   ]
+  },
+  {
+   "check": "off-viewport",
+   "where": "(the page)",
+   "msg": "the page is 771px wide on a 768px screen and scrolls sideways",
+   "fix": "keep it inside the screen at this width: let it shrink, wrap or stack",
+   "widths": [
+    768
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-viewport"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > div.wordmark \"GoToWork Recherche d’offres, CV, candida\"",
+   "msg": "the words \"GoToWork Recherche d’offres, CV,\" lie over \"il manque un CV\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > div.wordmark \"GoToWork Recherche d’offres, CV, candida\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > div.wordmark > span \"To\"",
+   "msg": "the words \"To\" lie over \"il manque un CV\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > div.wordmark > span \"To\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\"",
+   "msg": "the words \"CV\" lie over \"Connectez une IA\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(1) \"CV\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(2) \"Sources\"",
+   "msg": "the words \"Sources\" lie over \"Connectez une IA\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(2) \"Sources\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\"",
+   "msg": "the words \"IA à régler\" lie over \"Votre CV\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > button.pill \"IA à régler\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) \"Thème clair Ctrl+Shift+T\"",
+   "msg": "the words \"Thème clair Ctrl+Shift+T\" lie over \"Il sert à noter les offres. Il r\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) \"Thème clair Ctrl+Shift+T\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) > kbd \"Ctrl+Shift+T\"",
+   "msg": "the words \"Ctrl+Shift+T\" lie over \"Il sert à noter les offres. Il r\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(2) > kbd \"Ctrl+Shift+T\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(4) \"Candidatures\"",
+   "msg": "the words \"Candidatures\" lie over \"Un flux se relit à chaque recher\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(4) \"Candidatures\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\"",
+   "msg": "the words \"Historique\" lie over \"Un flux se relit à chaque recher\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(5) \"Historique\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\"",
+   "msg": "the words \"Réglages Ctrl+,\" lie over \"API JSON\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "div.app > header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) \"Réglages Ctrl+,\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) > kbd \"Ctrl+,\"",
+   "msg": "the words \"Ctrl+,\" lie over \"France Travail\": two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > button.ghost:nth-of-type(3) > kbd \"Ctrl+,\""
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "div.wrap > div.field:nth-of-type(2) > div.chips > button.chip:nth-of-type(1) \"flux RSS\"",
+   "msg": "a 69x31px tap target (and 3 more like it on this screen): 0px from the next one (\"Réglages Ctrl+,\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "div.wrap > div.field:nth-of-type(2) > div.chips > button.chip:nth-of-type(1) \"flux RSS\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > div.commandbar > input",
+   "msg": "the card div.commandbar > input lies over the button \"Paris\" (50x31px of it)",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > div.commandbar > input"
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "section#search > div.wrap > div.chips > button.chip:nth-of-type(1) \"Paris\"",
+   "msg": "a 50x31px tap target (and 4 more like it on this screen): 0px from the next one (\"\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "section#search > div.wrap > div.chips > button.chip:nth-of-type(1) \"Paris\""
+   ]
+  },
+  {
+   "check": "tap-size",
+   "where": "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\"",
+   "msg": "a 270x21px tap target: 0px from the next one (\"Réglages Ctrl+,\"), so a thumb lands on the wrong one",
+   "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "tap-size"
+   ],
+   "wheres": [
+    "section#search > div.wrap > details:nth-of-type(1) > summary \"Seuils internes de ce mode\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > div.wordmark > p \"Recherche d’offres, CV, candidatures\"",
+   "msg": "the words \"Recherche d’offres, CV, candidat\" lie over \"Historique des recherches\" of another section: two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > div.wordmark > p \"Recherche d’offres, CV, candidatures\""
+   ]
+  },
+  {
+   "check": "collide",
+   "where": "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(3) \"Recherche\"",
+   "msg": "the words \"Recherche\" lie over \"Historique des recherches\" of another section: two lines in one place",
+   "fix": "on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)",
+   "widths": [
+    320
+   ],
+   "from": "consistency",
+   "ids": [
+    "collide"
+   ],
+   "wheres": [
+    "header.masthead > div.wrap.masthead-inner > nav.section-links > a:nth-of-type(3) \"Recherche\""
+   ]
+  },
+  {
+   "check": "spill",
+   "where": "#search section.card \"3 · Rechercher et candidaterRech\"",
+   "msg": "x 364 to 1076, the page runs 389 to 1051",
+   "fix": "keep it inside the .wrap; nothing past the right edge",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "spill"
+   ],
+   "wheres": [
+    "#search section.card \"3 · Rechercher et candidaterRech\""
+   ]
+  },
+  {
+   "check": "spill",
+   "where": "#history section.card \"5 · Historique des recherchesHis\"",
+   "msg": "x 364 to 1076, the page runs 389 to 1051",
+   "fix": "keep it inside the .wrap; nothing past the right edge",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "spill"
+   ],
+   "wheres": [
+    "#history section.card \"5 · Historique des recherchesHis\""
+   ]
+  },
+  {
+   "check": "spill",
+   "where": "#applications section.card \"4 · Candidatures ({applications.\"",
+   "msg": "x 364 to 1076, the page runs 389 to 1051",
+   "fix": "keep it inside the .wrap; nothing past the right edge",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "spill"
+   ],
+   "wheres": [
+    "#applications section.card \"4 · Candidatures ({applications.\""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "#history section.card \"5 · Historique des recherchesHis\"",
+   "msg": "framed, 51px of #applications section.card \"4 · Candidatures ({applications.\" shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "#history section.card \"5 · Historique des recherchesHis\""
+   ]
+  },
+  {
+   "check": "hero-fold",
+   "where": "#search section.card \"3 · Rechercher et candidaterRech\"",
+   "msg": "starts at y 183, not under the nav",
+   "fix": "the hero fills the first screen alone, its button inside it",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "hero-fold"
+   ],
+   "wheres": [
+    "#search section.card \"3 · Rechercher et candidaterRech\""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 36,
+ "at": "2026-12-02T16:12:16.143Z",
+ "openTold": true
+}

@@ -231,7 +231,6 @@ mod tests {
         let (bot, stub) = provider_with("ok");
         bot.ask("comment va ma recherche ?", &ctx, &VecLog::new()).await.unwrap();
         let sent: serde_json::Value = serde_json::from_str(&stub.body_at(0)).unwrap();
-                let sent: serde_json::Value = serde_json::from_str(&stub.body_at(0)).unwrap();
         let system = sent["messages"][0]["content"].as_str().unwrap();
         assert!(system.contains("CV summary:"), "{system}");
         assert!(system.contains("React"), "{system}");
