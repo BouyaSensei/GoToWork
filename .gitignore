@@ -37,3 +37,5 @@ rust/SeniorityBand.ts
 rust/UserProfile.ts
 rust/target/
 rust/gotowork-app/gen/
+rust/ui/dist/
+rust/ui/node_modules/
