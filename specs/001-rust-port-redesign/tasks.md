@@ -183,3 +183,14 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] `aria-live` est posé ; aucune lecture par assistant n'a été faite
 - [ ] WTTJ (500 après connexion, corps de page vide), Indeed (403) et France Travail (identifiants) ne sont pas fonctionnels en direct ; la liste des candidatures du compte WTTJ n'est pas atteinte
 - [ ] L'intégration continue n'est pas en place
+
+## Passe 8 — LinkedIn comme source lue par l'application (2026-11-30)
+
+- [x] `JobSourceKind::Linkedin` : la zone est écrite comme LinkedIn l'écrit, pas d'URL à coller
+- [x] Lecteur d'API d'invité en français, 3 pages en parallèle, descriptions complétées depuis les pages d'offre (4 à la fois)
+- [x] 2 tests bouchonnés (12 offres découpées, 429 dit en français), suite à **175 tests, 0 échec**, clippy propre
+- [x] Interface : type `LinkedIn` + champ « Zone, comme LinkedIn l'écrit »
+- [x] Campagne UI prouvée dans `gotowork-state.json` : 23 offres (12 lues live), 23 notes, 15 candidatures envoyées, les 12 premiers sont des titres full-stack
+- [x] Table des notes exportée : `D:/tmp/gtw/notes-campagne-live.csv` (23 lignes, raisons et manques)
+- [ ] Table de conversion ville → `locationId` LinkedIn (la zone est passée telle que LinkedIn l'écrit)
+- [ ] WTTJ connecté : lire la liste des candidatures de l'utilisateur
