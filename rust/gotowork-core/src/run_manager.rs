@@ -284,6 +284,7 @@ mod tests {
                 status: ApplicationStatus::Submitted,
                 submitted_at: Some(0),
                 note: None,
+                email: None,
             })
         }
         async fn request_approval(&self, _job: &JobPosting, _score: &MatchScore) -> bool {

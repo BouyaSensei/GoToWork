@@ -100,6 +100,59 @@ def linkedin_description(url):
     return clean(unkern(part.get_all_text(strip=True)))[:4000]
 
 
+def linkedin_rows(r):
+    """La page de recherche connectée : cartes `div.job-search-card`, titre/société/lieu en lignes."""
+    rows = []
+    seen = set()
+    for card in r.css("div.job-search-card, div.job-card-container"):
+        a = card.css("a.base-card__full-link, a[href*='/jobs/view/']")
+        if not a:
+            continue
+        job_url = (a[0].attrib.get("href") or "").split("?")[0]
+        if not job_url or job_url in seen:
+            continue
+        seen.add(job_url)
+        lines = [clean(t) for t in card.get_all_text(strip=True).split("\n")]
+        lines = [t for t in lines if t]
+        title = lines[0] if lines else ""
+        # la page connectée écrit le titre deux fois, puis société, lieu, date
+        company = lines[2] if len(lines) > 2 else ""
+        rows.append({
+            "title": title,
+            "company": company,
+            "location": lines[3] if len(lines) > 3 else "",
+            "url": job_url if job_url.startswith("http") else "https://www.linkedin.com" + job_url,
+            "description": " ".join(lines)[:2000],
+            "source": "linkedin",
+        })
+    return rows
+
+
+def linkedin_session(query, location, profile, minutes=10):
+    """Session LinkedIn avec profil persistant, comme pour WTTJ.
+
+    La page de recherche connectée sert les offres du compte. Si la page renvoie
+    l'authwall, la fenêtre est ouverte et on attend que l'utilisateur termine la connexion.
+    """
+    from urllib.parse import quote
+    from scrapling.fetchers import StealthySession
+    url = f"https://www.linkedin.com/jobs/search/?keywords={quote(query)}&location={quote(location)}"
+    deadline = time.time() + minutes * 60
+    with StealthySession(headless=False, user_data_dir=profile, timeout=120000) as session:
+        r = session.fetch(url)
+        page = session.context.pages[-1]
+        if "authwall" in (page.url or "") or "/login" in (page.url or "") or "/challenges" in (page.url or ""):
+            print("linkedin : connexion nécessaire — la page est ouverte, complétez-la", file=sys.stderr)
+            while time.time() < deadline and "/jobs/search" not in page.url:
+                page.goto(url)
+                time.sleep(10)
+            if "/jobs/search" not in page.url:
+                print("linkedin : connexion non terminée dans le délai", file=sys.stderr)
+                return []
+            r = session.fetch(url)
+        return linkedin_rows(r)
+
+
 def indeed(query, location):
     """Indeed se lit dans le navigateur rendu ; le client sans navigateur reçoit 403."""
     url = f"https://fr.indeed.com/jobs?q={query}&l={location}&limit=50"
@@ -208,13 +261,15 @@ def main():
     ap.add_argument("--location", default="Paris, France")
     ap.add_argument("--pages", type=int, default=1)
     ap.add_argument("--cookies", help="fichier JSON de cookies (nom -> valeur) pour wttj")
-    ap.add_argument("--profile", help="dossier de profil du navigateur pour garder la session wttj")
-    ap.add_argument("--minutes", type=int, default=10, help="délai pour terminer une connexion wttj")
+    ap.add_argument("--profile", help="dossier de profil du navigateur pour garder la session (wttj, linkedin)")
+    ap.add_argument("--minutes", type=int, default=10, help="délai pour terminer une connexion")
     ap.add_argument("--full", action="store_true", help="compléter la description depuis la page d'offre")
     ap.add_argument("--out", default="offres.json")
     a = ap.parse_args()
 
-    if a.site == "linkedin":
+    if a.site == "linkedin" and a.profile:
+        rows = linkedin_session(a.query, a.location, a.profile, a.minutes)
+    elif a.site == "linkedin":
         rows = linkedin(a.query, a.location, a.pages)
         if a.full:
             for r in rows:

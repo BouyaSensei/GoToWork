@@ -131,6 +131,7 @@ pub fn applications_csv(applications: &[Application]) -> String {
         "url".into(),
         "etat".into(),
         "note".into(),
+        "email".into(),
     ]);
     let mut lines = vec![header];
     for app in applications {
@@ -141,6 +142,7 @@ pub fn applications_csv(applications: &[Application]) -> String {
             cell(&app.url),
             app.status.label_fr().to_string(),
             cell(&app.note.clone().unwrap_or_default()),
+            cell(&app.email.clone().unwrap_or_default()),
         ]));
     }
     lines.join("\n") + "\n"
@@ -289,13 +291,14 @@ mod tests {
             status: ApplicationStatus::Interview,
             submitted_at: Some(1_764_547_200_000),
             note: Some("relance prevue".into()),
+            email: None,
         }];
         let csv = applications_csv(&apps);
         let rows: Vec<&str> = csv.lines().collect();
-        assert_eq!(rows[0], "depose_le,intitule,societe,url,etat,note");
+        assert_eq!(rows[0], "depose_le,intitule,societe,url,etat,note,email");
         assert_eq!(
             rows[1],
-            "2025-12-01 00:00,Developpeur React,Acme,https://acme.studio/offre/1,entretien,relance prevue"
+            "2025-12-01 00:00,Developpeur React,Acme,https://acme.studio/offre/1,entretien,relance prevue,"
         );
     }
 }

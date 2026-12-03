@@ -484,6 +484,11 @@ pub struct Application {
     pub submitted_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// L'adresse e-mail utilisée pour la candidature : celle du profil, sinon
+    /// celle lue dans le CV. Elle est écrite dans le projet pour que la pièce
+    /// jointe au formulaire soit la bonne.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -535,5 +540,9 @@ pub struct ChatContext {
     /// the same number the interface shows.
     #[ts(optional)]
     pub application_count: Option<u32>,
+    /// L'adresse à donner aux formulaires de candidature. Le copilote doit la
+    /// dire telle quelle, pas inventer une adresse.
+    #[ts(optional)]
+    pub contact_email: Option<String>,
 }
 

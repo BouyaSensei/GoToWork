@@ -230,6 +230,24 @@ impl Service {
         self.state().unwrap_or_default().profile
     }
 
+    /// L'adresse à donner aux formulaires de candidature : celle du profil si elle
+    /// est réglée, sinon celle lue dans le CV. Vide quand rien n'est connu.
+    pub fn contact_email(&self) -> String {
+        let s = match self.state() {
+            Ok(s) => s,
+            Err(_) => return String::new(),
+        };
+        let from_profile = s.profile.email.trim();
+        if !from_profile.is_empty() {
+            return from_profile.to_string();
+        }
+        s.cv
+            .as_ref()
+            .and_then(|cv| cv.contact.email.as_ref())
+            .map(|e| e.trim().to_string())
+            .unwrap_or_default()
+    }
+
     pub fn save_profile(&self, profile: UserProfile) -> Result<(), String> {
         let profile = profile.clone();
         self.update(&|s| s.profile = profile.clone())
@@ -383,6 +401,8 @@ impl Service {
         // The project's application history is in the store: the copilot answers
         // with the same number the interface displays.
         ctx.application_count = Some(self.store.lock().unwrap().get().map(|s| s.application_history.len() as u32).unwrap_or(0));
+        // le copilote donne l'adresse du profil, il n'en invente pas
+        ctx.contact_email = Some(self.contact_email()).filter(|e| !e.is_empty());
         bot.ask(&req.message, &ctx, self).await.map_err(|e| e.message)
     }
 
@@ -457,6 +477,7 @@ impl RunCallbacks for AppRunCb {
     }
 
     async fn apply(&self, job: &JobPosting, _score: &MatchScore) -> Result<Application, String> {
+        let email = self.service.contact_email();
         let app = Application {
             id: unique_id("app_"),
             job_id: job.id.clone(),
@@ -466,6 +487,8 @@ impl RunCallbacks for AppRunCb {
             status: ApplicationStatus::Submitted,
             submitted_at: Some(now_ms()),
             note: None,
+            // la piece de l'envoi : l'adresse donnee aux formulaires
+            email: (!email.is_empty()).then_some(email),
         };
         let svc = &self.service;
         svc.update(&|s| s.application_history.insert(0, app.clone()))?;

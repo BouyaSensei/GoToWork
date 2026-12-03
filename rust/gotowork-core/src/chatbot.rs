@@ -84,6 +84,10 @@ pub fn build_system_prompt(ctx: &ChatContext) -> String {
     // The project's application history is the number the interface displays; the
     // copilot must say the same number.
     parts.push(format!("Candidatures enregistrées dans le projet : {}.", ctx.application_count.unwrap_or(0)));
+    // L'adresse des formulaires vient du profil ; le copilote ne doit pas en inventer.
+    if let Some(email) = ctx.contact_email.as_deref().filter(|s| !s.is_empty()) {
+        parts.push(format!("Adresse e-mail à donner aux formulaires de candidature : {email}. Ne propose aucune autre adresse."));
+    }
     parts.join("\n")
 }
 
@@ -99,6 +103,7 @@ pub fn build_chat_context(user_name: Option<&str>, cv: Option<&ParsedCV>, active
         // The caller (the app) knows the project's application history; this
         // builder only sees the run, so it starts at zero and the app fills it.
         application_count: None,
+        contact_email: None,
     }
 }
 
@@ -205,6 +210,24 @@ mod tests {
         let sent: serde_json::Value = serde_json::from_str(&stub.body_at(0)).unwrap();
         let system = sent["messages"][0]["content"].as_str().unwrap();
         assert!(system.contains("projet : 2"), "{system}");
+    }
+
+    /// L'adresse des formulaires vient du profil : le prompt la donne telle quelle,
+    /// et n'en propose aucune quand le profil est vide.
+    #[tokio::test]
+    async fn the_prompt_gives_the_profile_email_and_invents_none() {
+        let mut ctx = ChatContext::default();
+        ctx.application_count = Some(0);
+        ctx.contact_email = Some("axel.pierre.dev@outlook.fr".into());
+        let prompt = build_system_prompt(&ctx);
+        assert!(
+            prompt.contains("Adresse e-mail à donner aux formulaires de candidature : axel.pierre.dev@outlook.fr."),
+            "{prompt}"
+        );
+        let mut vide = ChatContext::default();
+        vide.contact_email = Some(String::new());
+        let prompt = build_system_prompt(&vide);
+        assert!(!prompt.contains("Adresse e-mail"), "{prompt}");
     }
 
     /// Ported from `test/service.test.ts` (context test): the CV summary and the

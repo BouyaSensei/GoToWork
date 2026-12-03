@@ -10,4 +10,9 @@ export type ChatContext = { userName: string | null, cvSummary: string | null, s
  * copilot needs this to answer "how many applications have I sent?" with
  * the same number the interface shows.
  */
-applicationCount?: number, };
+applicationCount?: number, 
+/**
+ * L'adresse à donner aux formulaires de candidature. Le copilote doit la
+ * dire telle quelle, pas inventer une adresse.
+ */
+contactEmail?: string, };

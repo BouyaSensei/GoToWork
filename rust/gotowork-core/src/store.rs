@@ -256,6 +256,7 @@ mod tests {
             status: crate::types::ApplicationStatus::Submitted,
             submitted_at: Some(1_700_000_000),
             note: None,
+            email: Some("axel.pierre.dev@outlook.fr".into()),
         });
         std::fs::write(dir.join(STATE_FILE), serde_json::to_string(&state).unwrap()).unwrap();
 
@@ -269,6 +270,11 @@ mod tests {
         let mut reread = Store::new(&dir);
         let after = reread.init().unwrap();
         assert_eq!(after.application_history[0].status, crate::types::ApplicationStatus::Interview);
+        // l'adresse de l'envoi reste dans la piece relue
+        assert_eq!(
+            after.application_history[0].email.as_deref(),
+            Some("axel.pierre.dev@outlook.fr")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

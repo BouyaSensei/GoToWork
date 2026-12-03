@@ -881,11 +881,23 @@ export default function App() {
               </div>
             ) : (
               <>
+                {/* l'adresse donnee aux formulaires est celle du profil, pas une invention */}
+                <p className="usedline">
+                  Adresse donnée aux formulaires :{' '}
+                  {profile?.email ? (
+                    <>
+                      <b>{profile.email}</b>{' '}
+                      <button className="small ghost" onClick={() => void navigator.clipboard.writeText(profile.email)}>Copier</button>
+                    </>
+                  ) : (
+                    <span>à régler dans Réglages, sinon l’adresse lue dans le CV est utilisée</span>
+                  )}
+                </p>
                 <ul className="rowlist">
                   {applications.map((a) => (
                     <li key={a.id}>
                       <b>{a.jobTitle}</b> · {a.company}<br />
-                      <span className="meta">{a.submittedAt ? new Date(Number(a.submittedAt)).toLocaleDateString('fr-FR') : ''}</span>
+                      <span className="meta">{a.submittedAt ? new Date(Number(a.submittedAt)).toLocaleDateString('fr-FR') : ''}{a.email ? ` · envoyée avec ${a.email}` : ''}</span>
                       <div className="row-actions">
                         <div className="chips" aria-label={`Statut de la candidature ${a.jobTitle}`}>
                           {Object.entries(APP_STATUS_LABEL).map(([k, v]) => (

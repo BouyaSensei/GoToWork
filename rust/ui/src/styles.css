@@ -410,7 +410,7 @@ kbd {
 }
 /* le texte qu'on lit est a 16 px et a 62 caracteres : les indications se lisent
    comme le reste, seules les donnees (date, lieu, meta) descendent a 14 */
-.hint, .state p, .state h3, .countline, .identity-sub, .result h3, .result .explain, .guide li span, .run-line b, .verdict, .exportbar span, .approval p, .more {
+.hint, .state p, .state h3, .countline, .identity-sub, .result h3, .result .explain, .guide li span, .run-line b, .verdict, .exportbar span, .approval p, .more, .usedline {
   /* la mesure : une ligne de texte se lit jusqu'a 62 caracteres */
   max-width: var(--measure);
 }
@@ -602,6 +602,7 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
 
 /* les tableaux que l'application ecrit : la preuve d'une campagne */
 .exportbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s4); }
+.usedline { margin: 0 0 var(--s3); color: var(--text); } .usedline b { font-weight: 600; }
 .exportbar span { color: var(--faint); font-size: var(--t-sm); }
 .verdict { margin: 0; max-width: var(--measure); }
 
