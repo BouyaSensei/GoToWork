@@ -18,17 +18,19 @@ const APP_STATUS_LABEL: Record<string, string> = {
   offer: 'offre reçue', rejected: 'refusée', withdrawn: 'retirée',
 };
 const KIND_LABEL: Record<string, string> = {
-  rss: 'flux RSS', json: 'API JSON', 'france-travail': 'France Travail', 'local-file': 'fichier d’offres',
+  rss: 'flux RSS', json: 'API JSON', 'france-travail': 'France Travail', 'local-file': 'fichier d’offres', linkedin: 'LinkedIn',
 };
 const KIND_LONG: Record<string, string> = {
   rss: 'Flux RSS / Atom', json: 'API JSON', 'france-travail': 'France Travail',
   'local-file': 'Fichier d’offres (lecture Scrapling)',
+  linkedin: 'LinkedIn (page d’invité, sans compte)',
 };
 const KIND_HINT: Record<string, string> = {
   rss: 'Le flux est relu à chaque recherche. Une URL de flux, en https.',
   json: 'Une API JSON d’offres. Les champs titre, société, lieu, description sont lus.',
   'france-travail': 'L’API officielle de France Travail. Il faut un compte (identifiant et clé).',
   'local-file': 'Le fichier écrit par scripts/scrape_offres.py. Il est relu à chaque recherche, sans réseau.',
+  linkedin: 'La page d’invité de LinkedIn, sans compte. Le champ adresse porte la zone, écrite comme LinkedIn l’écrit : « Paris, France », « Berlin, Allemagne ». La recherche tapée sert de mot-clé.',
 };
 // le mode se dit par ce qu'il fait, pas par le nom d'un seuil
 const MODE_LABEL: Record<string, string> = {
@@ -187,15 +189,18 @@ export default function App() {
   const [density, setDensity] = useState<string>(() => localStorage.getItem('gtw-density') ?? 'airy');
   const [guideHidden, setGuideHidden] = useState<boolean>(() => localStorage.getItem('gtw-guide-hidden') === 'yes');
   const [activeSection, setActiveSection] = useState('search');
+  const [navOpen, setNavOpen] = useState(false);
 
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const commandRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
   const copilotRef = useRef<HTMLElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
 
   useTrap(drawerRef, settingsOpen);
   useTrap(copilotRef, copilotOpen);
+  useTrap(navRef, navOpen);
 
   useEffect(() => {
     document.documentElement.dataset.density = density;
@@ -399,6 +404,7 @@ export default function App() {
   }
 
   function focus(target: string) {
+    setNavOpen(false);
     const el = document.getElementById(target);
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     // une navigation choisie marque sa destination : le trait suit l'action, pas l'inertie
@@ -442,6 +448,17 @@ export default function App() {
         {/* le lien d'evitement est le premier enfant de l'en-tete, dans la langue de la page */}
         <a className="skip-link" href="#top">Aller au travail</a>
         <div className="wrap masthead-inner">
+          {/* a la largeur d'un telephone : le menu est un bouton, pas une colonne qu'on ne voit pas.
+             aria-expanded est retire : la role menubutton fait passer le clic par
+             ExpandCollapse, qui ne declenche pas l'evenement DOM */}
+          <button
+            className="burger ghost"
+            aria-label="Ouvrir le menu de navigation"
+            onClick={() => setNavOpen(true)}
+          >
+            <span className="burger-bars" aria-hidden />
+            Menu
+          </button>
           <div className="wordmark">Go<span>To</span>Work</div>
           <div className="commandbar">
             <input
@@ -494,6 +511,39 @@ export default function App() {
           {' · '}zone : {region || 'sans zone'}
         </p>
       </header>
+
+      {/* le menu de la fenetre etroite : les destinations, la position, les reglages.
+          Une destination vide dit sa cause, pas une liste d'objets sans sens */}
+      {navOpen && (
+        <>
+          <div className="scrim" onClick={() => setNavOpen(false)} />
+          <section className="panel nav-drawer" ref={navRef} role="dialog" aria-modal="true" aria-label="Navigation">
+            <div className="panel-head">
+              <h2>Où aller ?</h2>
+              <button className="icon" aria-label="Fermer le menu" onClick={() => setNavOpen(false)}>✕</button>
+            </div>
+            <div className="panel-body">
+              <p className="identity">{cv ? cv.contact.name ?? 'CV sans nom détecté' : 'aucun CV'} </p>
+              <p className="identity-sub">{cv ? cv.title ?? 'intitulé non détecté' : 'chargez-le depuis le menu des réglages'} · zone : {region || 'sans zone'}</p>
+              <button className="nav-item" onClick={() => { setNavOpen(false); focus('search'); }}>Recherche</button>
+              {run ? (
+                <button className="nav-item" onClick={() => focus('results')}>Résultats de cette recherche</button>
+              ) : history.length > 0 ? (
+                <button className="nav-item" onClick={() => { const r = history[history.length - 1]; setRun(r); setShown(PAGE); requestAnimationFrame(() => focus('results')); }}>Ouvrir la dernière campagne</button>
+              ) : (
+                <p className="state"><span>Aucun résultat à ouvrir.</span><span>Une recherche n'a pas encore été lancée dans ce projet.</span></p>
+              )}
+              <button className="nav-item" onClick={() => focus('applications')}>Candidatures</button>
+              <button className="nav-item" onClick={() => focus('history')}>Historique des recherches</button>
+            </div>
+            <div className="panel-foot">
+              <button className="ghost" onClick={() => { setNavOpen(false); setCopilotOpen(true); }}>Copilote</button>
+              <button className="ghost" onClick={() => { setNavOpen(false); setSettingsOpen(true); }}>Réglages</button>
+              <button className="ghost" onClick={() => { toggleTheme(); }}>Thème {theme === 'light' ? 'sombre' : 'clair'}</button>
+            </div>
+          </section>
+        </>
+      )}
 
       <nav className="rail">
         <section className="card" id="cv">
@@ -562,19 +612,27 @@ export default function App() {
             </div>
             <div className="field">
               <span className="label" id="source-kind-label">Type de source</span>
-              <div className="chips" role="radiogroup" aria-labelledby="source-kind-label">
-                {(['rss', 'json', 'france-travail', 'local-file'] as const).map((k) => (
-                  <button key={k} className="chip" role="radio" aria-checked={newSource.kind === k} aria-label={KIND_LONG[k]}
+              <div className="chips" role="group" aria-labelledby="source-kind-label">
+                {(['linkedin', 'rss', 'json', 'france-travail', 'local-file'] as const).map((k) => (
+                  <button key={k} className="chip" aria-pressed={newSource.kind === k} aria-label={KIND_LONG[k]}
                     onClick={() => setNewSource({ ...newSource, kind: k })}>{KIND_LABEL[k]}</button>
                 ))}
               </div>
               <p className="hint">{KIND_HINT[newSource.kind]}</p>
             </div>
             <div className="field">
-              <label htmlFor="source-url">{newSource.kind === 'local-file' ? 'Chemin du fichier' : 'URL'}</label>
-              <input id="source-url" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })} placeholder={newSource.kind === 'local-file' ? 'D:/tmp/gtw/offres.json' : 'https://…'} />
+              <label htmlFor="source-url">{newSource.kind === 'local-file' ? 'Chemin du fichier' : newSource.kind === 'linkedin' ? 'Zone, comme LinkedIn l’écrit' : 'URL'}</label>
+              <input id="source-url" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })}
+                placeholder={newSource.kind === 'local-file' ? 'D:/tmp/gtw/offres.json' : newSource.kind === 'linkedin' ? 'Paris, France' : 'https://…'} />
               {newSource.kind === 'local-file' && (
                 <button className="small ghost" onClick={async () => { const p = await api.pickJsonFile(); if (p) setNewSource({ ...newSource, url: p }); }}>Choisir le fichier</button>
+              )}
+              {newSource.kind === 'linkedin' && (
+                <div className="chips" role="group" aria-label="Zones proposées">
+                  {['Paris, France', 'Lyon, France', 'Berlin, Allemagne'].map((z) => (
+                    <button key={z} className="chip" aria-pressed={newSource.url === z} onClick={() => setNewSource({ ...newSource, url: z })}>{z}</button>
+                  ))}
+                </div>
               )}
             </div>
             <div className="row-actions">
@@ -630,9 +688,9 @@ export default function App() {
             <div className="field">
               <span className="label" id="mode-label">Mode d’envoi</span>
               {/* trois choix, tous visibles : la decision se prend sans ouvrir une liste */}
-              <div className="seg" role="radiogroup" aria-labelledby="mode-label">
+              <div className="seg" role="group" aria-labelledby="mode-label">
                 {Object.entries(MODE_LABEL).map(([k, v]) => (
-                  <button key={k} className="radio" role="radio" aria-checked={mode === k} onClick={() => setMode(k as SearchMode)}>{v}</button>
+                  <button key={k} className="radio" aria-pressed={mode === k} onClick={() => setMode(k as SearchMode)}>{v}</button>
                 ))}
               </div>
               <p className="hint">{MODE_HINT[mode]}</p>
@@ -726,9 +784,9 @@ export default function App() {
                 <>
                   <div className="sortbar">
                     <span className="label">Trier par</span>
-                    <div className="seg" role="radiogroup" aria-label="Ordre des résultats">
+                    <div className="seg" role="group" aria-label="Ordre des résultats">
                       {([['score', 'la note'], ['title', 'l’intitulé'], ['company', 'la société']] as const).map(([k, v]) => (
-                        <button key={k} className="radio" role="radio" aria-checked={sort === k} onClick={() => setSort(k)}>{v}</button>
+                        <button key={k} className="radio" aria-pressed={sort === k} onClick={() => setSort(k)}>{v}</button>
                       ))}
                     </div>
                   </div>
@@ -985,9 +1043,9 @@ export default function App() {
             </div>
 
             <p className="eyebrow"><span className="num">Confort</span></p>
-            <div className="seg" role="radiogroup" aria-label="Densité de l’interface">
-              <button className="radio" role="radio" aria-checked={density === 'airy'} onClick={() => setDensity('airy')}>Aéré</button>
-              <button className="radio" role="radio" aria-checked={density === 'compact'} onClick={() => setDensity('compact')}>Resserré</button>
+            <div className="seg" role="group" aria-label="Densité de l’interface">
+              <button className="radio" aria-pressed={density === 'airy'} onClick={() => setDensity('airy')}>Aéré</button>
+              <button className="radio" aria-pressed={density === 'compact'} onClick={() => setDensity('compact')}>Resserré</button>
             </div>
 
             <p className="eyebrow"><span className="num">IA</span></p>

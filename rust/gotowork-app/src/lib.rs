@@ -17,7 +17,7 @@ use gotowork_core::location::{filter_jobs, filter_log_line};
 use gotowork_core::matcher::match_jobs_with_query;
 use gotowork_core::provider::{Fetch, HttpFetch, LocalAiProvider, Log};
 use gotowork_core::run_manager::{RunCallbacks, SearchRunManager};
-use gotowork_core::sources::{FranceTravailJobSource, JobSource, JsonApiJobSource, LocalFileJobSource, ManualJobSource, RssJobSource};
+use gotowork_core::sources::{FranceTravailJobSource, JobSource, JsonApiJobSource, LinkedinJobSource, LocalFileJobSource, ManualJobSource, RssJobSource};
 use gotowork_core::csv;
 use gotowork_core::store::Store;
 use gotowork_core::types::*;
@@ -287,6 +287,7 @@ impl Service {
                 ))),
                 JobSourceKind::Json => sources.push(Arc::new(JsonApiJobSource::new(cfg.url, Some(cfg.label), self.fetch.clone()))),
                 JobSourceKind::LocalFile => sources.push(Arc::new(LocalFileJobSource::new(cfg.url, Some(cfg.label)))),
+                JobSourceKind::Linkedin => sources.push(Arc::new(LinkedinJobSource::new(cfg.url, Some(cfg.label), self.fetch.clone()))),
                 _ => sources.push(Arc::new(RssJobSource::new(cfg.url, Some(cfg.label), self.fetch.clone()))),
             }
         }

@@ -111,7 +111,7 @@ pub struct LocalAiProvider {
 
 /// Turn a transport failure into a sentence the user can act on. The technical
 /// detail (URL, status) stays visible; only the wording is ours.
-fn french_failure(raw: &str) -> String {
+pub fn french_failure(raw: &str) -> String {
     let low = raw.to_lowercase();
     let cause = if low.contains("connection refused") {
         "connexion refusée par le serveur"

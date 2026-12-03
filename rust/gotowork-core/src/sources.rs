@@ -167,6 +167,242 @@ impl JobSource for LocalFileJobSource {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/*  LinkedIn source (guest API, no account)                             */
+/* ------------------------------------------------------------------ */
+
+/// The guest API answers HTML `<li>` cards, not JSON. It takes a **location
+/// label** ("Paris, France"), not a geoId: the label is what carries the zone.
+/// The card lines come in order: title, accessibility label, company, location,
+/// hiring hints, seniority, snippet. The description is served letter-spaced, so
+/// it is recollé before being stored.
+const GUEST_BASE: &str = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
+/// La page d'invité et les pages d'offre se lisent comme un navigateur français :
+/// sans ces en-têtes, LinkedIn répond par un mur de connexion et la description
+/// n'apparaît pas.
+fn linkedin_headers() -> BTreeMap<String, String> {
+    let mut h = BTreeMap::new();
+    h.insert("User-Agent".to_string(), "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36".to_string());
+    h.insert("Accept-Language".to_string(), "fr".to_string());
+    h
+}
+
+
+pub struct LinkedinJobSource {
+    location: String,
+    label: String,
+    pages: usize,
+    /// La carte ne donne qu'un court extrait. La page d'offre porte la
+    /// description complète ; on la lit pour que la notation s'appuie sur les
+    /// compétences, pas sur une ligne tronquée.
+    full: bool,
+    fetch: std::sync::Arc<dyn Fetch>,
+}
+
+impl LinkedinJobSource {
+    pub fn new(location: impl Into<String>, label: Option<String>, fetch: std::sync::Arc<dyn Fetch>) -> Self {
+        Self {
+            location: location.into(),
+            label: label.unwrap_or_else(|| "LinkedIn (lecture directe)".to_string()),
+            pages: 2,
+            full: true,
+            fetch,
+        }
+    }
+
+    /// Sans lecture des pages d'offre : uniquement les extraits des cartes.
+    pub fn without_descriptions(mut self) -> Self {
+        self.full = false;
+        self
+    }
+
+    /// Lit la page de chaque offre et remplace l'extrait par la description
+    /// complète. Quatre lectures à la fois : LinkedIn répond 429 après quelques
+    /// requêtes, on attend et on réessaie ; si la zone reste bouchée, l'extrait
+    /// de la carte est gardé.
+    async fn complete_descriptions(&self, jobs: &mut [JobPosting]) {
+        use futures::stream::StreamExt;
+        // les adresses sont sorties de l'emprunt : les lectures partent en parallèle
+        let urls: Vec<(usize, String)> = jobs.iter().enumerate().map(|(i, j)| (i, j.url.clone())).collect();
+        let stream = futures::stream::iter(urls.into_iter().map(move |(i, url)| {
+            let fetch = self.fetch.clone();
+            async move { (i, fetch_page(fetch, &url).await) }
+        }))
+        .buffer_unordered(4);
+        let pages: Vec<(usize, String)> = stream.collect().await;
+        for (i, text) in pages {
+            if !text.is_empty() {
+                jobs[i].description = text;
+            }
+        }
+    }
+
+    /// L'adresse d'une page de resultats : requete, libelle de zone, depart.
+    pub fn page_url(query: &str, location: &str, start: usize) -> String {
+        format!(
+            "{GUEST_BASE}?keywords={}&location={}&start={}",
+            url_encode(query),
+            url_encode(location),
+            start
+        )
+    }
+}
+
+#[async_trait]
+impl JobSource for LinkedinJobSource {
+    fn id(&self) -> String {
+        format!("linkedin_{}", hash_string(&self.location))
+    }
+    fn label(&self) -> String {
+        self.label.clone()
+    }
+    async fn search(&self, query: &str) -> Result<Vec<JobPosting>, String> {
+        let mut out: Vec<JobPosting> = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for page in 0..self.pages {
+            let url = LinkedinJobSource::page_url(query, &self.location, page * 10);
+            let (status, body) = match self.fetch.request(&url, "GET", &linkedin_headers(), None).await {
+                Ok(r) => r,
+                Err(e) => {
+                    if out.is_empty() {
+                        return Err(format!("LinkedIn n'a pas répondu : {}", crate::provider::french_failure(&e)));
+                    }
+                    break;
+                }
+            };
+            if status >= 400 {
+                if out.is_empty() {
+                    return Err(format!(
+                        "LinkedIn a répondu {} : la page d'invité est bloquée, passe par la lecture dans le navigateur.",
+                        status
+                    ));
+                }
+                break;
+            }
+            for job in parse_linkedin_cards(&body, &self.label) {
+                if seen.insert(job.url.clone()) {
+                    out.push(job);
+                }
+            }
+        }
+        if self.full && !out.is_empty() {
+            self.complete_descriptions(&mut out).await;
+        }
+        Ok(out)
+    }
+}
+
+/// Lit une page d'offre et rend sa description (vide si la zone est bouchée).
+async fn fetch_page(fetch: std::sync::Arc<dyn Fetch>, url: &str) -> String {
+    let mut attempt = 0;
+    while attempt < 3 {
+        match fetch.request(url, "GET", &linkedin_headers(), None).await {
+            Ok((200, body)) => return parse_description_page(&body),
+            Ok((429, _)) => {
+                tokio::time::sleep(std::time::Duration::from_secs(12 * (attempt as u64 + 1))).await;
+                attempt += 1;
+            }
+            Ok((_, _)) => return String::new(),
+            Err(_) => return String::new(),
+        }
+    }
+    String::new()
+}
+
+/// La description d'une page d'offre LinkedIn : le bloc `description__text`, dont
+/// les nœuds de texte sont recollés (la mise en page sert les lettres espacées).
+pub fn parse_description_page(html: &str) -> String {
+    let start = match Regex::new(r#"<div[^>]*class="[^"]*description__text[^"]*"[^>]*>"#).unwrap().find(html) {
+        Some(m) => m.end(),
+        None => return String::new(),
+    };
+    let rest = &html[start..];
+    let end = rest.find("</div>").unwrap_or(rest.len());
+    let lines = text_lines(&rest[..end]);
+    // les blocs <p> sont des paragraphes : la jointure marque une fin de mot
+    let joined = lines.join("  ");
+    crate::cv::parse::unkern(&joined)
+}
+
+/// Découpe la page en cartes `<li>` et lit les nœuds de texte dans l'ordre.
+pub fn parse_linkedin_cards(html: &str, source_label: &str) -> Vec<JobPosting> {
+    // les expressions sont compilées une fois, pas par carte
+    let card_re = Regex::new(r"(?s)<li[\s>].*?</li>").unwrap();
+    let url_re = Regex::new(r#"href="([^"]*jobs/view/[^"]*)"#).unwrap();
+    let posted_re = Regex::new(r"(?i)^\d+\s?(jours?|semaines?|mois|ans?|days?|weeks?|months?|years?)$").unwrap();
+    let remote_re = Regex::new(r"(?i)remote|télétravail|full remote").unwrap();
+    let cards = card_re.find_iter(html).map(|m| m.as_str().to_string()).collect::<Vec<_>>();
+    let mut out = Vec::new();
+    for (i, card) in cards.into_iter().enumerate() {
+        let url = url_re.captures(&card).map(|c| c.get(1).unwrap().as_str().split('?').next().unwrap_or("").to_string()).unwrap_or_default();
+        if url.is_empty() {
+            continue;
+        }
+        let lines = text_lines(&card);
+        if lines.len() < 4 {
+            continue;
+        }
+        let title = lines[0].clone();
+        let company = lines.get(2).cloned().unwrap_or_else(|| "Unknown".to_string());
+        let location = lines.get(3).cloned().unwrap_or_default();
+        let body: Vec<String> = lines
+            .get(4..)
+            .unwrap_or(&[])
+            .iter()
+            // « 2 jours », « 3 days » : la date d'affichage n'est pas la description.
+            .filter(|l| !posted_re.is_match(l))
+            .cloned()
+            .collect();
+        let description = crate::cv::parse::unkern(&body.join(" "));
+        let remote = remote_re.is_match(&description) || remote_re.is_match(&location);
+        let band = detect_required_seniority(&format!("{title}\n{description}"));
+        out.push(JobPosting {
+            id: format!("linkedin_{i}_{}", hash_string(&format!("{url}{title}"))),
+            title,
+            company,
+            location,
+            remote,
+            required_seniority: band,
+            salary: None,
+            url,
+            source: source_label.to_string(),
+            description,
+            posted_at: Some(now_iso()),
+        });
+    }
+    out
+}
+
+/// Les nœuds de texte d'un morceau de HTML, dans l'ordre, entités décodées.
+fn text_lines(html: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut cur = String::new();
+    let mut in_tag = false;
+    for ch in html.chars() {
+        if ch == '<' {
+            if !cur.trim().is_empty() {
+                lines.push(decode_entities(cur.trim()));
+            }
+            cur.clear();
+            in_tag = true;
+            continue;
+        }
+        if ch == '>' {
+            in_tag = false;
+            cur.clear();
+            continue;
+        }
+        if !in_tag {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        lines.push(decode_entities(cur.trim()));
+    }
+    lines.retain(|l| !l.is_empty());
+    lines
+}
+
 /// Map a JSON jobs API. The shape is auto-detected: a bare array (RemoteOK
 /// style) or `{ "jobs": [...] }` (Remotive style). Stub items with neither a
 /// title nor a URL are dropped — real feeds contain them.
@@ -532,7 +768,9 @@ fn encode(s: &str, plus_space: bool) -> String {
         if c.is_ascii_alphanumeric() || "-_.!~*'()".contains(c) {
             out.push(c);
         } else if c == ' ' {
-            out.push(if plus_space { '+' } else { ' ' });
+            // Un espace dans une URL doit être encodé ; les formulaires, eux, 
+            // utilisent le + (URLSearchParams).
+            out.push_str(if plus_space { "+" } else { "%20" });
         } else {
             out.push('%');
             out.push_str(&format!("{:02X}", b));
@@ -819,5 +1057,136 @@ mod tests {
         let src = FranceTravailJobSource::new("bad", "creds", Some("X".to_string()), stub.clone());
         let err = src.search("x").await.unwrap_err();
         assert!(err.contains("Authentification France Travail échouée (HTTP 401)"), "{err}");
+    }
+
+    /// La page d'invité de LinkedIn sert des cartes HTML ; les lignes de texte
+    /// arrivent dans un ordre fixe : titre, étiquette d'accessibilité, société,
+    /// lieu, date d'affichage, extrait. L'extrait est servi lettre à lettre.
+    const LI_CARD: &str = r#"<li>
+  <div class="base-card">
+    <a class="base-card__full-link" href="https://fr.linkedin.com/jobs/view/senior-full-stack-engineer-at-toggl-4460399469?refId=abc&amp;trackingId=xyz">
+      <span class="srca-title">Senior Full Stack Engineer</span>
+    </a>
+    <div class="ghost__aria-offscreen">Senior Full Stack Engineer</div>
+    <div class="base-card__details">
+      <span class="ghost__text-size-justified">Toggl</span>
+      <span class="locate-self">Paris, Île-de-France, France</span>
+      <span class="time-posted">2 jours</span>
+    </div>
+    <p class="d-irjgen">W e   a r e   a   t e a m   o f   e n g i n e e r s   u s i n g   R e a c t   a n d   T y p e S c r i p t</p>
+  </div>
+</li>
+<li>
+  <div class="base-card">
+    <a class="base-card__full-link" href="https://fr.linkedin.com/jobs/view/developpeur-full-stack-at-basikon-4460139322">
+      <span class="srca-title">Développeur JS Full-Stack Senior (H/F)</span>
+    </a>
+    <div class="ghost__aria-offscreen">Développeur JS Full-Stack Senior (H/F)</div>
+    <div class="base-card__details">
+      <span class="ghost__text-size-justified">Basikon</span>
+      <span class="locate-self">Paris, France</span>
+      <span class="time-posted">il y a 3 jours</span>
+    </div>
+    <p class="d-irjgen">Stack : React, Node.js. Full remote.</p>
+  </div>
+</li>"#;
+
+    #[test]
+    fn une_page_d_offres_linkedin_est_lue() {
+        let jobs = parse_linkedin_cards(LI_CARD, "LinkedIn (lecture directe)");
+        assert_eq!(jobs.len(), 2, "{}", LI_CARD);
+        let j = &jobs[0];
+        assert_eq!(j.title, "Senior Full Stack Engineer");
+        assert_eq!(j.company, "Toggl");
+        assert_eq!(j.location, "Paris, Île-de-France, France");
+        assert_eq!(j.url, "https://fr.linkedin.com/jobs/view/senior-full-stack-engineer-at-toggl-4460399469", "la query d’tracking est retirée");
+        assert_eq!(j.source, "LinkedIn (lecture directe)");
+        assert_eq!(j.required_seniority, SeniorityBand::Senior, "un titre « Senior » se lit comme une exigence senior");
+        assert!(j.description.contains("React") && j.description.contains("TypeScript"), "le texte lettre à lettre est recollé : {}", j.description);
+        assert!(!j.description.contains("2 jours"), "la date d'affichage ne va pas dans la description");
+        assert!(jobs[1].remote, "« Full remote » se lit comme télétravail");
+    }
+
+    #[tokio::test]
+    async fn une_recherche_linkedin_porte_le_libelle_de_zone() {
+        let stub = StubFetch::new(vec![(200, LI_CARD.to_string()), (200, String::new())]);
+        let src = LinkedinJobSource::new("Paris, France", Some("LinkedIn".to_string()), stub.clone());
+        let jobs = src.search("développeur full stack").await.unwrap();
+        let url = stub.url_at(0);
+        assert!(url.contains("keywords=d%C3%A9veloppeur%20full%20stack"), "{url}");
+        assert!(url.contains("location=Paris%2C%20France"), "la zone est un libellé, pas un geoId : {url}");
+        assert!(url.ends_with("start=0"), "{url}");
+        assert!(stub.url_at(1).ends_with("start=10"), "la deuxième page reprend l’offset");
+        // les cartes de la deuxième page sont les mêmes : pas de doublon
+        assert_eq!(jobs.len(), 2, "{}", jobs.len());
+    }
+
+    /// Porté de la règle « une source morte n'interrompt pas la course ».
+    #[tokio::test]
+    async fn une_source_linkedin_bloquee_est_dite_en_frcais() {
+        let stub = StubFetch::new(vec![(429, "Too Many Requests".to_string())]);
+        let src = LinkedinJobSource::new("Paris, France", Some("LinkedIn".to_string()), stub.clone());
+        let err = src.search("react").await.unwrap_err();
+        assert!(err.contains("LinkedIn a répondu 429"), "{err}");
+        assert!(err.contains("navigateur"), "la cause dit comment lire les offres : {err}");
+    }
+
+    #[tokio::test]
+    async fn les_offres_de_linkedin_se_cumulent_sans_dupliquer() {
+        let stub = StubFetch::new(vec![(200, LI_CARD.to_string()), (200, LI_CARD.replace("4460399469", "4460139323").replace("at-toggl", "at- autres"))]);
+        let src = LinkedinJobSource::new("Paris, France", Some("LinkedIn".to_string()), stub.clone());
+        let jobs = src.search("full stack").await.unwrap();
+        assert_eq!(jobs.len(), 3, "les cartes identiques ne comptent qu'une fois");
+    }
+
+    /// La carte ne donne qu'un extrait. La page d'offre porte la description,
+    /// servie lettre à lettre : elle est recollée avant d'être notée.
+    const LI_PAGE: &str = r#"<html><body>
+      <div class="description__text a-vob__text-with-linebreaks section__text-body">
+        <p>W e   a r e   l o o k i n g   f o r   a   S e n i o r</p>
+        <p>F u l l   S t a c k   E n g i n e e r   u s i n g   R e a c t ,</p>
+        <p>T y p e S c r i p t   a n d   P o s t g r e S Q L .</p>
+      </div>
+    </body></html>"#;
+
+    #[test]
+    fn la_page_d_une_offre_donne_sa_description_complete() {
+        let d = parse_description_page(LI_PAGE);
+        assert!(d.contains("We are looking for a Senior"), "{d}");
+        assert!(d.contains("React") && d.contains("TypeScript") && d.contains("PostgreSQL"), "{d}");
+        assert!(!d.contains("W e"), "les lettres espacées sont recollées : {d}");
+    }
+
+    #[tokio::test]
+    async fn la_source_linkedin_complete_la_description_depuis_la_page() {
+        let stub = StubFetch::new(vec![
+            (200, LI_CARD.to_string()),
+            (200, String::new()),
+            (200, LI_PAGE.to_string()),
+            (200, String::new()),
+            (200, LI_PAGE.to_string()),
+            (200, String::new()),
+        ]);
+        let src = LinkedinJobSource::new("Paris, France", Some("LinkedIn".to_string()), stub.clone());
+        let jobs = src.search("full stack").await.unwrap();
+        assert_eq!(jobs.len(), 2);
+        assert!(jobs[0].description.contains("PostgreSQL"), "la description vient de la page : {}", jobs[0].description);
+        assert!(stub.url_at(2).contains("jobs/view/senior-full-stack-engineer-at-toggl"), "la page est lue à l'adresse de l'offre : {}", stub.url_at(2));
+    }
+
+    #[tokio::test]
+    async fn une_zone_bouchee_garde_les_extraits_sans_bloquer_la_source() {
+        let stub = StubFetch::new(vec![
+            (200, LI_CARD.to_string()),
+            (200, String::new()),
+            (429, "Too Many Requests".to_string()),
+            (429, "Too Many Requests".to_string()),
+            (429, "Too Many Requests".to_string()),
+            (429, "Too Many Requests".to_string()),
+        ]);
+        let src = LinkedinJobSource::new("Paris, France", Some("LinkedIn".to_string()), stub.clone());
+        let jobs = src.search("full stack").await.unwrap();
+        assert_eq!(jobs.len(), 2, "les cartes lues restent utilisables");
+        assert!(!jobs[0].description.is_empty(), "l'extrait de la carte est gardé : {}", jobs[0].description);
     }
 }

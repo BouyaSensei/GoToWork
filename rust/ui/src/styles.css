@@ -635,6 +635,41 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
 .turn b { font-weight: 600; color: var(--text); }
 .turn[data-role='user'] { background: var(--raised); color: var(--text); }
 
+/* le menu de la fenetre etroite : le meme contenu que la nav locale, a la portee
+   du pouce ; une destination vide dit sa cause */
+.burger {
+  display: none;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 0 12px;
+}
+.burger-bars {
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 4px currentColor, 0 8px currentColor;
+  margin: 6px 0 0 0;
+  flex: none;
+}
+.nav-drawer {
+  left: 0;
+  right: auto;
+  width: min(320px, 92vw);
+  border-left: 0;
+  border-right: 1px solid var(--line);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.nav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: var(--tap-cta);
+  font-size: var(--t-body);
+  font-weight: 500;
+}
+.nav-drawer .panel-foot button { width: 100%; text-align: left; min-height: var(--tap); }
+
 /* le mouvement n'explique que des changements d'etat ; la rangee ne danse pas */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -661,7 +696,14 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
   .masthead { padding: var(--s3) var(--s5) var(--s2); }
 }
 @media (max-width: 900px) {
-  .masthead-inner { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  /* l'en-tete du telephone : ligne d'identite, champ de commande pleine largeur,
+     etat en troisieme ligne. Les actions de reglages passent dans le menu. */
+  .masthead-inner { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); row-gap: var(--s2); }
+  .burger { display: inline-flex; grid-column: 1; grid-row: 1; }
+  .wordmark { grid-column: 2; grid-row: 1; font-size: var(--t-h2); }
+  .commandbar { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .status { grid-column: 1 / -1; grid-row: 3; }
+  .utility { display: none; }
   .commandbar, .commandbar input { width: 100%; }
   .grid2, .run-line { grid-template-columns: minmax(0, 1fr); }
   .run-line .row-actions { display: flex; flex-wrap: wrap; margin-top: var(--s2); }
@@ -672,6 +714,10 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
 @media (max-width: 480px) {
   /* a la largeur d'un telephone : une page qui defile, pas de deraylement lateral */
   .masthead { padding: var(--s3); }
+  .masthead-inner { grid-template-columns: auto minmax(0, 1fr); }
+  .wordmark { font-size: var(--t-title); }
+  .localnav { gap: var(--s2); }
+  .nav-item { min-height: var(--tap); }
   .rail, .surface { padding-inline: var(--s4); }
   .card { padding: var(--s4) var(--s5) var(--s5); }
   .panel { width: 100vw; }

@@ -348,6 +348,8 @@ pub enum JobSourceKind {
     FranceTravail,
     /// A file of offers written by the reading script (`scripts/scrape_offres.py`).
     LocalFile,
+    /// LinkedIn guest API (no account). `url` holds the location label, e.g. "Paris, France".
+    Linkedin,
 }
 
 /// A configured job source persisted for the whole project.
