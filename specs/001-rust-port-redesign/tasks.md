@@ -194,3 +194,14 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Table des notes exportée : `D:/tmp/gtw/notes-campagne-live.csv` (23 lignes, raisons et manques)
 - [ ] Table de conversion ville → `locationId` LinkedIn (la zone est passée telle que LinkedIn l'écrit)
 - [ ] WTTJ connecté : lire la liste des candidatures de l'utilisateur
+
+## Passe 9 — L'adresse des formulaires vient du profil (2026-12-03)
+
+- [x] `Application.email` écrit à l'envoi : profil d'abord, adresse du CV sinon, vide si rien n'est connu
+- [x] Le copilote donne l'adresse du profil, aucune autre ; aucune adresse quand le profil est vide (2 tests)
+- [x] Colonne `email` dans le tableau de suivi ; adresse affichée dans la section Candidatures + bouton Copier
+- [x] Adresse réglée dans l'interface (Réglages → Email) et relue dans `gotowork-state.json`
+- [x] Campagne UI prouvée : 23 offres (12 lues live), 23 notes, 15 envois — **15 à l'adresse du profil** ; table `candidatures-gotowork.csv` relue (46 lignes, colonne email)
+- [x] Lecture connectée de LinkedIn par le navigateur MCP : 60 cartes lues (structure `job-search-card`, titre via `innerText`), offres enregistrées
+- [ ] Remplir le formulaire de candidature LinkedIn avec la session connectée
+- [ ] Lecteur Scrapling de la page connectée testé contre un corps de réponse (le profil répond 429)
