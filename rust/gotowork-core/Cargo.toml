@@ -28,3 +28,4 @@ test-util = []
 
 [dev-dependencies]
 tokio = { workspace = true }
+tungstenite = "0.30.0"

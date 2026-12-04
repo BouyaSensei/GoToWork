@@ -14,7 +14,7 @@ async fn main() {
     let file = std::env::args().nth(1).unwrap_or_else(|| "D:/tmp/gtw/offres-li.json".to_string());
     let cv_path = std::env::args().nth(2).unwrap_or_else(|| "D:/tmp/gtw/real-cv.pdf".to_string());
     let zone = std::env::args().nth(3).unwrap_or_else(|| "Paris".to_string());
-    let query = std::env::args().nth(4).unwrap_or_else(|| "".to_string());
+    let query = std::env::args().nth(4).unwrap_or_default();
 
     let src = LocalFileJobSource::new(file.clone(), Some("Scrapling".to_string()));
     let jobs = match src.search("").await {
