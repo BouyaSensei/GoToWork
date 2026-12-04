@@ -205,3 +205,13 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Lecture connectée de LinkedIn par le navigateur MCP : 60 cartes lues (structure `job-search-card`, titre via `innerText`), offres enregistrées
 - [ ] Remplir le formulaire de candidature LinkedIn avec la session connectée
 - [ ] Lecteur Scrapling de la page connectée testé contre un corps de réponse (le profil répond 429)
+
+## Passe 10 — Postuler depuis la session connectée, en Rust (2026-12-03)
+
+- [x] Client du protocole de débogage écrit en Rust (`apply_linkedin.rs`), branché sur la session connectée de Brave.
+- [x] Diagnoses consignées : `Host` doit être l'adresse ; adresse de débogage sans port ; lecture HTTP à délai ; shadow DOM pour les boutons et les cartes.
+- [x] Mesures sur 13 offres notées : 7 sans candidature simplifiée, 1 formulaire de 10 écrans (Theodo), 0 envoi par le pilote.
+- [x] Candidature envoyée par l'interface : Qadence (Ingénieur Full Stack, Ville de Paris), formulaire d'un écran, confirmation lue.
+- [ ] 20 candidatures par la session connectée : 1 sur 20 atteinte.
+- [ ] Adresse `axel.pierre.dev@outlook.fr` dans le menu déroulant LinkedIn (elle n'y est pas).
+- [ ] Compléter les formulaires multi-écrans (réponses aux champs de chaque page).
