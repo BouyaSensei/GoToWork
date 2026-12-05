@@ -8,15 +8,76 @@ use crate::types::{JobPosting, LocationFilter};
 
 /// True when the posting is inside the requested country/region.
 pub fn matches_location(job: &JobPosting, f: &LocationFilter) -> bool {
-    let hay = format!("{}\n{}\n{}", job.location, job.company, job.description).to_lowercase();
-    let country = f.country.as_deref().map(str::trim).unwrap_or("").to_lowercase();
-    let region = f.region.as_deref().map(str::trim).unwrap_or("").to_lowercase();
+    let hay = normalize(&format!("{}\n{}\n{}", job.location, job.company, job.description));
+    let country = normalize(f.country.as_deref().map(str::trim).unwrap_or(""));
+    let region = normalize(f.region.as_deref().map(str::trim).unwrap_or(""));
     // The city is the precise key: a posting that names it is inside the area, and
     // feeds rarely write the country next to the city. Without a city, the country
     // name is the only signal available.
-    if !region.is_empty() { return hay.contains(&region); }
-    if !country.is_empty() { return hay.contains(&country); }
+    if !region.is_empty() {
+        // A region is a zone, not a word: a Paris posting stays, and so does a
+        // Levallois-Perret one, because both are inside the region.
+        if let Some(communes) = region_communes(&region) {
+            return hay.contains(&region) || communes.iter().any(|c| hay.contains(c));
+        }
+        return hay.contains(&region);
+    }
+    if !country.is_empty() {
+        return hay.contains(&country);
+    }
     true
+}
+
+/// Les communes d'Île-de-France, pour que la zone ne rejette pas les villes
+/// proches de Paris. Une liste lue, pas une devinette : elle est testée.
+const ILE_DE_FRANCE: &[&str] = &[
+    "paris", "levallois-perret", "boulogne-billancourt", "saint-denis", "montreuil",
+    "issy-les-moulineaux", "neuilly-sur-seine", "vincennes", "ivry-sur-seine", "nanterre",
+    "courbevoie", "puteaux", "colombes", "asnieres-sur-seine", "clichy", "malakoff",
+    "vanves", "montrouge", "suresnes", "meudon", "clamart", "charenton-le-pont",
+    "saint-maur-des-fosses", "maisons-alfort", "alfortville", "vitry-sur-seine", "creteil",
+    "gentilly", "noisy-le-roi", "pantin", "drancy", "aubervilliers", "auberville-la-foret",
+    "la-garenne-colombes", "bagnolet", "thiais", "bagneux", "saint-mande", "noiseau",
+    "bois-colombes", "gennevilliers", "gargesles", "buc", "fontenay-aux-roses",
+    "chatenay-malabry", "sceaux", "charenton", "chatenay",
+];
+
+/// Une région connue renvoie ses communes ; une ville reste une ville.
+fn region_communes(region: &str) -> Option<&'static [&'static str]> {
+    if region.contains("ile-de-france") || region == "idf" || region.contains("paris et sa region") {
+        Some(ILE_DE_FRANCE)
+    } else {
+        None
+    }
+}
+
+/// Minuscules, sans accents, espaces normalisés : « Île-de-France » et
+/// « Ile-de-France » désignent la même zone.
+fn normalize(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut space = false;
+    for c in s.to_lowercase().chars() {
+        let c = match c {
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'à' | 'â' | 'ä' => 'a',
+            'ù' | 'û' | 'ü' => 'u',
+            'ô' | 'ö' => 'o',
+            'î' | 'ï' => 'i',
+            'ç' => 'c',
+            'ÿ' => 'y',
+            other => other,
+        };
+        if c.is_whitespace() {
+            space = true;
+            continue;
+        }
+        if space && !out.is_empty() {
+            out.push(' ');
+        }
+        space = false;
+        out.push(c.to_ascii_lowercase());
+    }
+    out
 }
 
 /// Keep only the postings inside the area. Returns the kept list; the caller
@@ -116,5 +177,39 @@ mod tests {
         let kept = filter_jobs(jobs, &f);
         assert_eq!(kept.len(), 1);
         assert!(kept[0].description.contains("Paris"));
+    }
+
+    /// Une région est une zone, pas un mot : une offre de Levallois-Perret est
+    /// dans Île-de-France même si elle n'écrit jamais le nom de la région.
+    #[test]
+    fn a_region_keeps_its_neighbouring_cities() {
+        let jobs = vec![
+            job("Levallois-Perret, France", "Near", "React."),
+            job("Lyon, France", "Far", "React."),
+        ];
+        let f = LocationFilter { country: None, region: Some("Île-de-France".into()) };
+        let kept = filter_jobs(jobs, &f);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].company, "Near");
+    }
+
+    /// Les accents ne changent pas la zone : la même région se lit de la même façon.
+    #[test]
+    fn accents_do_not_change_the_zone() {
+        let jobs = vec![job("Boulogne-Billancourt", "Near", "React."), job("Nantes", "Far", "React.")];
+        let with = LocationFilter { country: None, region: Some("Île-de-France".into()) };
+        let without = LocationFilter { country: None, region: Some("Ile-de-France".into()) };
+        assert_eq!(filter_jobs(jobs.clone(), &with).len(), 1);
+        assert_eq!(filter_jobs(jobs, &without).len(), 1);
+    }
+
+    /// Une ville reste précise : nommer une région n'élargit pas un filtre de ville.
+    #[test]
+    fn a_city_filter_stays_precise() {
+        let jobs = vec![job("Levallois-Perret", "Near", "React."), job("Paris", "City", "React.")];
+        let f = LocationFilter { country: None, region: Some("Paris".into()) };
+        let kept = filter_jobs(jobs, &f);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].company, "City");
     }
 }

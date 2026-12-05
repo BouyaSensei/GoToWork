@@ -19,6 +19,7 @@ pub mod location;
 pub mod manual;
 pub mod matcher;
 pub mod provider;
+pub mod pipeline;
 pub mod run_manager;
 pub mod store;
 pub mod ats;

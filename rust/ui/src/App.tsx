@@ -65,6 +65,7 @@ const SECTIONS = [
   { id: 'search', label: 'Recherche' },
   { id: 'results', label: 'Résultats' },
   { id: 'applications', label: 'Candidatures' },
+  { id: 'gaps', label: 'Compétences' },
   { id: 'history', label: 'Historique' },
 ];
 
@@ -163,6 +164,7 @@ export default function App() {
   const [sources, setSources] = useState<JobSourceConfig[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [history, setHistory] = useState<SearchRun[]>([]);
+  const [pipe, setPipe] = useState<{ gaps: [string, number][]; silent: string[]; followupDays: number } | null>(null);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [run, setRun] = useState<SearchRun | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -219,6 +221,7 @@ export default function App() {
       setSources(await api.sourceList());
       setApplications(await api.applications());
       setHistory(await api.historyList());
+      setPipe(await api.pipeline());
       setHealth(await api.activeProviderHealth());
       const active = await api.providerList();
       setActiveId(active.find((p) => p.enabled)?.id ?? null);
@@ -228,7 +231,10 @@ export default function App() {
       setShown(PAGE);
       setRun(r);
       // la campagne terminee est relue depuis le projet : l'historique a l'ecran
-      if (r.status === 'done' || r.status === 'error') void api.historyList().then(setHistory);
+      if (r.status === 'done' || r.status === 'error') {
+        void api.historyList().then(setHistory);
+        void api.pipeline().then(setPipe);
+      }
     });
     const offApproval = api.onSearchApproval((a) => {
       setRun((prev) => (prev ? { ...prev, pendingApproval: { jobId: a.jobId, title: a.title, company: a.company } } : prev));
@@ -534,6 +540,7 @@ export default function App() {
                 <p className="state"><span>Aucun résultat à ouvrir.</span><span>Une recherche n'a pas encore été lancée dans ce projet.</span></p>
               )}
               <button className="nav-item" onClick={() => focus('applications')}>Candidatures</button>
+              <button className="nav-item" onClick={() => focus('gaps')}>Ce qui manque le plus</button>
               <button className="nav-item" onClick={() => focus('history')}>Historique des recherches</button>
             </div>
             <div className="panel-foot">
@@ -893,11 +900,18 @@ export default function App() {
                     <span>à régler dans Réglages, sinon l’adresse lue dans le CV est utilisée</span>
                   )}
                 </p>
+                {pipe && pipe.silent.length > 0 && (
+                  <p className="usedline" role="status">
+                    {pipe.silent.length} candidature{pipe.silent.length > 1 ? 's' : ''} envoyée{pipe.silent.length > 1 ? 's' : ''} depuis plus de {pipe.followupDays} jours sans réponse :
+                    {' '}une relance courte suffit, elle se rédige avec les seuls éléments déjà envoyés.
+                  </p>
+                )}
                 <ul className="rowlist">
                   {applications.map((a) => (
                     <li key={a.id}>
                       <b>{a.jobTitle}</b> · {a.company}<br />
                       <span className="meta">{a.submittedAt ? new Date(Number(a.submittedAt)).toLocaleDateString('fr-FR') : ''}{a.email ? ` · envoyée avec ${a.email}` : ''}</span>
+                      {pipe?.silent.includes(a.id) && <span className="badge">à relancer</span>}
                       <div className="row-actions">
                         <div className="chips" aria-label={`Statut de la candidature ${a.jobTitle}`}>
                           {Object.entries(APP_STATUS_LABEL).map(([k, v]) => (
@@ -922,6 +936,28 @@ export default function App() {
                   <span>une ligne par candidature : date, intitulé, société, état</span>
                 </div>
               </>
+            )}
+          </div>
+        </section>
+
+        <section className="card" id="gaps">
+          <SectionHead
+            tag="Compétences"
+            title="Ce qui manque le plus"
+            desc="Les compétences demandées que votre CV ne cite pas, toutes campagnes confondues. C'est un constat, pas une note : rien n'est envoyé ni décidé ici."
+          />
+          <div className="wrap">
+            {!pipe || pipe.gaps.length === 0 ? (
+              <div className="state">
+                <h3>Rien à compter pour l'instant</h3>
+                <p>Lancez une recherche : les compétences manquantes les plus demandées s'afficheront ici, avec leur nombre d'offres.</p>
+              </div>
+            ) : (
+              <ul className="chips" aria-label="Compétences manquantes les plus demandées">
+                {pipe.gaps.map(([g, n]) => (
+                  <li className="chip" key={g}>{g} × {n}</li>
+                ))}
+              </ul>
             )}
           </div>
         </section>

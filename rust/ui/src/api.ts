@@ -57,6 +57,11 @@ export const api = {
   sourceList: () => invoke('source_list') as Promise<JobSourceConfig[]>,
   sourceSave: (source: JobSourceConfig) => invoke('source_save', { source }) as Promise<void>,
   historyList: () => invoke('history_list') as Promise<SearchRun[]>,
+  /** Ce que l'historique dit de la recherche : compétences manquantes fréquentes
+   *  et candidatures envoyées sans réponse depuis le délai. */
+  pipeline: () =>
+    invoke('pipeline_summary') as Promise<{ gaps: [string, number][]; silent: string[]; followupDays: number }>,
+
   exportTable: (kind: string, path: string, runId?: string) =>
     invoke('export_table', { kind, path, runId }) as Promise<string>,
   sourceRemove: (id: string) => invoke('source_remove', { id }) as Promise<void>,

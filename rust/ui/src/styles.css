@@ -588,6 +588,20 @@ mark[data-sev='medium'] { box-shadow: inset 2px 0 0 var(--warn); }
 .rowlist li { border: 1px solid var(--line); border-radius: var(--rc); padding: var(--s4) var(--s5); background: var(--raised); }
 .rowlist li b { font-weight: 600; }
 .rowlist li .meta { margin-top: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+/* les ancres du menu ne doivent pas cacher le titre de la section */
+section.card { scroll-margin-top: 64px; }
+/* une candidature envoyée depuis longtemps sans réponse est signalée, pas envoyée à votre place */
+.badge {
+  display: inline-block;
+  margin-left: var(--s2);
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chips .chip { list-style: none; }
 .row-actions { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); flex-wrap: wrap; }
 .meta, .journal li, .result .meta, .countline { font-variant-numeric: tabular-nums; }
 

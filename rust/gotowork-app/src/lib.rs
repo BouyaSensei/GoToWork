@@ -682,6 +682,23 @@ async fn history_list(svc: tauri::State<'_, Svc>) -> Result<Vec<SearchRun>, Stri
     Ok(svc.history())
 }
 
+/// Ce que l'historique du projet dit de la recherche : les compétences qui
+/// reviennent le plus dans les manques, et les candidatures envoyées depuis
+/// longtemps sans réponse. Rien n'est envoyé, rien n'est décidé ici.
+#[tauri::command]
+async fn pipeline_summary(svc: tauri::State<'_, Svc>) -> Result<serde_json::Value, String> {
+    let state = svc.state()?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    Ok(serde_json::json!({
+        "gaps": gotowork_core::pipeline::gap_counts(&state.search_runs, 8),
+        "silent": gotowork_core::pipeline::silent_applications(&state.application_history, now),
+        "followupDays": gotowork_core::pipeline::FOLLOWUP_DAYS,
+    }))
+}
+
 #[tauri::command]
 async fn export_table(
     svc: tauri::State<'_, Svc>,
@@ -741,6 +758,7 @@ pub fn run() {
             source_list, source_save, source_remove,
             applications_list,
             history_list,
+            pipeline_summary,
             export_table,
             pick_json_file,
             pick_save_path,
