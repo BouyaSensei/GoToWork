@@ -54,7 +54,7 @@ fn main() {
 }
 
 fn http_get(port: u16, path: &str) -> String {
-    let mut s = TcpStream::connect(("127.0.0.1", port)).ok().expect("port de débogage ouvert");
+    let mut s = TcpStream::connect(("127.0.0.1", port)).expect("port de débogage ouvert");
     let req = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
     let _ = s.write_all(req.as_bytes());
     s.set_read_timeout(Some(Duration::from_millis(1200))).ok();

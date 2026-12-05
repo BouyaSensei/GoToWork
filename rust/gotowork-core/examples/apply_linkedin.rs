@@ -392,23 +392,6 @@ const HARVEST: &str = r#"(() => {
   return JSON.stringify([...out]);
 })()"#;
 
-/// Récolte par l'API interne de recherche : la page connectée la sert elle-même,
-/// donc la session voyage avec. On s'arrête dès qu'une page refuse.
-const HARVEST_API: &str = r#"(async () => {
-  const kw = new URLSearchParams(location.search).get('keywords') || 'full stack';
-  const out = [];
-  for (let start = 0; start < 500; start += 25) {
-    const r = await fetch('/jobs-guest/jobs/api/seeMoreJobSearchResults?keywords=' + encodeURIComponent(kw) + '&location=France&f_EA=true&start=' + start, { credentials: 'include' });
-    if (!r.ok) break;
-    const t = await r.text();
-    const re = /href="(https:\/\/www\.linkedin\.com\/jobs\/view\/\d+)[^"]*"/g;
-    let m;
-    while ((m = re.exec(t))) out.push(m[1]);
-    await new Promise(function (res) { setTimeout(res, 700); });
-  }
-  return JSON.stringify(Array.from(new Set(out)));
-})()"#;
-
 /// Compte les sélecteurs candidats de la liste, pour savoir où vivent les cartes.
 const DIAG: &str = r#"JSON.stringify({
   li: document.querySelectorAll('li').length,
