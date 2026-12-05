@@ -215,3 +215,5 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] 20 candidatures par la session connectée : 1 sur 20 atteinte.
 - [ ] Adresse `axel.pierre.dev@outlook.fr` dans le menu déroulant LinkedIn (elle n'y est pas).
 - [ ] Compléter les formulaires multi-écrans (réponses aux champs de chaque page).
+- [x] Les compétences manquantes les plus demandées et les candidatures à relancer se lisent dans le projet, sans rien envoyer ni décider (passe 11, 2026-12-04).
+- [x] Une région est lue comme une zone : les communes voisines ne sont plus rejetées, les accents ne changent rien (passe 11, 2026-12-04).
