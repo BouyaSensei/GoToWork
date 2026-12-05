@@ -7,7 +7,7 @@
 //!
 //! `cargo run -p gotowork-core --example apply_linkedin -- --targets ... --max 20`
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fs;
 use std::io::{Read, Write};
@@ -15,7 +15,7 @@ use std::net::TcpStream;
 use std::time::Duration;
 use tungstenite::Message;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct Cible {
     note: f64,
     title: String,
@@ -51,7 +51,51 @@ fn main() {
     let port: u16 = arg(&args, "--port").and_then(|s| s.parse().ok()).unwrap_or(9222);
 
     let search = arg(&args, "--search");
-    let cibles: Vec<Cible> = if let Some(url) = search {
+    let harvest = arg(&args, "--harvest");
+    let cookies_path = arg(&args, "--cookies");
+    let cookies: Vec<serde_json::Value> = cookies_path
+        .as_deref()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let cibles: Vec<Cible> = if let Some(url) = harvest {
+        // on lit la liste depuis une page de recherche filtrée : on fait défiler pour
+        // charger les pages, puis on collecte tous les liens d'offres, racines ombrées comprises
+        // un onglet déjà ouvert porte l'état de l'application : un onglet neuf reçoit
+        // une coque vide. On attache donc l'onglet existant quand il existe.
+        let tab = match existing_ws(port, "linkedin.com") {
+            Some(ws) => Tab { ws, id: String::new() },
+            None => open_tab_blank(port),
+        };
+        if !cookies.is_empty() {
+            inject_cookies(&tab, &cookies);
+        }
+        tab.eval(format!("(() => {{ location.assign('{url}'); return 'ok'; }})()").as_str());
+        std::thread::sleep(Duration::from_millis(6000));
+        let titre = tab.eval("(() => document.title)()");
+        let adresse = tab.eval("(() => location.href)()");
+        let iframes = tab.eval("JSON.stringify(Array.from(document.querySelectorAll('iframe')).map(function (f) { return f.src; }))");
+        let dom = tab.eval(DIAG);
+        println!("page de récolte : {titre} — {adresse} — iframes : {iframes} — {dom}");
+        let raw = tab.eval(HARVEST);
+        let urls: Vec<String> = serde_json::from_str(&raw).unwrap_or_default();
+        if !tab.id.is_empty() {
+            tab.close(port);
+        }
+        println!("offres récoltées : {}", urls.len());
+        let mut seen = std::collections::HashSet::new();
+        let list: Vec<Cible> = urls
+            .into_iter()
+            .filter(|u| seen.insert(u.clone()))
+            .map(|u| Cible { note: 0.0, title: String::new(), company: String::new(), location: String::new(), url: u })
+            .collect();
+        fs::write("D:/tmp/gtw/cibles-harvest.json", serde_json::to_string_pretty(&list).unwrap_or_default()).ok();
+        println!("offres récoltées : {}", list.len());
+        if args.iter().any(|a| a == "--harvest-only") {
+            return;
+        }
+        list
+    } else if let Some(url) = search {
         // on prend un onglet LinkedIn déjà connecté, on l'amène à la page de recherche
         // (elle expose les cartes), puis on lit la liste dans cet onglet
         let ws = existing_ws(port, "linkedin.com").expect("onglet LinkedIn connecté dans le navigateur");
@@ -87,7 +131,12 @@ fn main() {
     let (mut sent, mut externe, mut multi) = (0usize, 0usize, 0usize);
 
     for (i, c) in cibles.iter().enumerate().take(max) {
-        let tab = open_tab(port, &c.url);
+        let tab = open_tab_blank(port);
+        // sans profil de navigateur, on injecte la session du navigateur connecté
+        if !cookies.is_empty() {
+            inject_cookies(&tab, &cookies);
+        }
+        tab.navigate(port, &c.url);
         // la page charge lentement : on cherche le bouton plusieurs fois avant de conclure
         let mut easy = false;
         for _ in 0..5 {
@@ -182,6 +231,78 @@ impl Tab {
     fn close(&self, port: u16) {
         let _ = http_get(port, &format!("/json/close/{}", self.id));
     }
+
+    /// Envoie une commande CDP et attend sa réponse, sans lire de valeur.
+    fn send(&self, method: &str, params: serde_json::Value) -> bool {
+        let mut sock = match tungstenite::connect(&self.ws) {
+            Ok((s, _)) => s,
+            Err(_) => return false,
+        };
+        let req = json!({ "id": 1, "method": method, "params": params });
+        if sock.send(Message::text(req.to_string())).is_err() {
+            return false;
+        }
+        for _ in 0..40 {
+            let msg = match sock.read() {
+                Ok(m) => m,
+                Err(_) => break,
+            };
+            let text = match msg {
+                Message::Text(t) => t,
+                _ => continue,
+            };
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                if v["id"].as_i64() == Some(1) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// Amène l'onglet vers une adresse, une fois la session déposée.
+    fn navigate(&self, port: u16, url: &str) {
+        let _ = port;
+        self.send(
+            "Page.navigate",
+            json!({ "url": url }),
+        );
+    }
+}
+
+/// Ouvre un onglet vierge : la session est déposée avant la première navigation.
+fn open_tab_blank(port: u16) -> Tab {
+    open_tab(port, "about:blank")
+}
+
+/// Dépose les cookies du navigateur connecté dans l'onglet créé.
+/// Seuls les champs lus par le protocole sont gardés : le reste est ignoré.
+fn inject_cookies(tab: &Tab, cookies: &[serde_json::Value]) {
+    let kept: Vec<serde_json::Value> = cookies
+        .iter()
+        .filter(|c| c["domain"].as_str().unwrap_or("").contains("linkedin.com"))
+        .map(|c| {
+            let same = match c["sameSite"].as_str().unwrap_or("") {
+                "no_restriction" => "None",
+                "strict" => "Strict",
+                "lax" => "Lax",
+                _ => "Lax",
+            };
+            json!({
+                "name": c["name"],
+                "value": c["value"],
+                "domain": c["domain"],
+                "path": c["path"].as_str().unwrap_or("/"),
+                "secure": c["secure"].as_bool().unwrap_or(false),
+                "httpOnly": c["httpOnly"].as_bool().unwrap_or(false),
+                "sameSite": same,
+            })
+        })
+        .collect();
+    if kept.is_empty() {
+        return;
+    }
+    tab.send("Network.setCookies", json!({ "cookies": kept }));
 }
 
 /// Ouvre une page dans le navigateur connecté et renvoie son adresse de débogage.
@@ -255,6 +376,49 @@ fn row(i: usize, c: &Cible, etat: &str, page: &str) -> String {
         i, c.note, c.title, c.company, c.location, c.url, etat, page, EMAIL
     )
 }
+
+/// Collecte tous les liens d'offres de la page, racines ombrées comprises.
+const HARVEST: &str = r#"(() => {
+  const out = new Set();
+  const walk = (r) => {
+    for (const el of r.querySelectorAll('a[href*="/jobs/view/"],a[href*="/jobs/collections/"]')) {
+      out.add(el.href.split('?')[0]);
+    }
+    for (const el of r.querySelectorAll('*')) {
+      if (el.shadowRoot) walk(el.shadowRoot);
+    }
+  };
+  walk(document);
+  return JSON.stringify([...out]);
+})()"#;
+
+/// Récolte par l'API interne de recherche : la page connectée la sert elle-même,
+/// donc la session voyage avec. On s'arrête dès qu'une page refuse.
+const HARVEST_API: &str = r#"(async () => {
+  const kw = new URLSearchParams(location.search).get('keywords') || 'full stack';
+  const out = [];
+  for (let start = 0; start < 500; start += 25) {
+    const r = await fetch('/jobs-guest/jobs/api/seeMoreJobSearchResults?keywords=' + encodeURIComponent(kw) + '&location=France&f_EA=true&start=' + start, { credentials: 'include' });
+    if (!r.ok) break;
+    const t = await r.text();
+    const re = /href="(https:\/\/www\.linkedin\.com\/jobs\/view\/\d+)[^"]*"/g;
+    let m;
+    while ((m = re.exec(t))) out.push(m[1]);
+    await new Promise(function (res) { setTimeout(res, 700); });
+  }
+  return JSON.stringify(Array.from(new Set(out)));
+})()"#;
+
+/// Compte les sélecteurs candidats de la liste, pour savoir où vivent les cartes.
+const DIAG: &str = r#"JSON.stringify({
+  li: document.querySelectorAll('li').length,
+  view: document.querySelectorAll('a[href*="/jobs/view/"]').length,
+  coll: document.querySelectorAll('a[href*="/jobs/collections/"]').length,
+  card: document.querySelectorAll('[class*="job-card"]').length,
+  occl: document.querySelectorAll('[data-occludable-id]').length,
+  anchors: document.querySelectorAll('a').length,
+  sample: Array.from(document.querySelectorAll('a')).slice(0, 6).map(function (a) { return a.getAttribute('href'); })
+})"#;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).map(|i| args[i + 1].clone())

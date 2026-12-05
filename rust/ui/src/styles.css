@@ -91,10 +91,8 @@
   --radius: 4px;
   --rc: 12px;          /* panneaux */
   --rk: 8px;           /* controles */
-  --shade: 0 1px 2px hsl(var(--hue) 40% 2% / 45%), 0 8px 24px hsl(var(--hue) 40% 2% / 25%);
+  /* une seule courbe de motion pour tout l'outil */
   --ease: cubic-bezier(.2,.8,.2,1);
-  --ease-enter: cubic-bezier(.22,1,.36,1);
-  --ease-travel: cubic-bezier(.65,0,.35,1);
 
   color-scheme: dark;
 }
@@ -146,17 +144,18 @@ body {
 
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 
-/* la face de caractere garde les titres et les nombres ; le corps reste systeme */
-.wordmark, .eyebrow, .identity, .state h3, .result h3, .panel h2, .score, .best, .section-head h2 {
+/* la face de caractere garde les titres et les nombres ; le corps reste systeme.
+   Coconat ne descend jamais sous 15 px : les petites tailles restent systeme. */
+.wordmark, .identity, .state h3, .result h3, .panel h2, .score, .best, .section-head h2 {
   font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
 }
 
-/* — trame de l'applicatif : etat a gauche, travail a droite —
-   les deux voies ont des roles differents : 3 colonnes d'etat, 9 colonnes de travail.
-   La voie de travail a un minimum de lecture (460 px), l'etat a 320. */
+/* — trame de l'outil : rail d'outils a gauche, poste de travail a droite.
+   Le rail porte les noms des outils (largeur fixe 232) ; la voie de travail
+   garde un minimum de lecture (460 px) pour qu'une phrase se lise. */
 .app {
   display: grid;
-  grid-template-columns: 320px minmax(460px, 1fr);
+  grid-template-columns: 232px minmax(460px, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'head head' 'rail work';
   height: 100vh;
@@ -207,8 +206,9 @@ button {
     box-shadow var(--m-in) var(--ease),
     color var(--m-in) var(--ease);
 }
-button:hover:not(:disabled) { box-shadow: var(--shade); transform: translateY(-1px); }
-button:active { transform: translateY(1px); transition-duration: var(--m-press); }
+/* pas d'ombre portee ni de translation : l'etat se lit au filet et au fond */
+button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--raised); }
+button:active { transition-duration: var(--m-press); }
 button:disabled { opacity: .4; cursor: not-allowed; }
 button.primary {
   min-height: var(--tap-cta);
@@ -219,7 +219,7 @@ button.primary {
 }
 button.primary:hover:not(:disabled) { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--on-accent); }
 button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
-button.ghost:hover { color: var(--text); border-color: var(--line-strong); }
+button.ghost:hover { color: var(--text); border-color: var(--line-strong); background: var(--raised); }
 button.danger { color: var(--danger); border-color: hsl(var(--hue-danger) 28% 34%); background: transparent; }
 button.small { padding: 6px 11px; font-size: var(--t-sm); min-height: var(--tap-small); }
 /* le lien-bouton a une cible : il se vise comme une action, pas comme un mot du texte */
@@ -265,11 +265,6 @@ button.icon:hover { color: var(--text); border-color: var(--line-strong); }
 }
 .wordmark { font-size: var(--t-title); font-weight: 700; letter-spacing: -0.03em; line-height: var(--lead-tight); }
 .wordmark span { color: var(--accent); }
-.who {
-  font-size: var(--t-sm);
-  color: var(--muted);
-  margin-top: var(--s2);
-}
 .status {
   display: flex;
   align-items: center;
@@ -303,16 +298,15 @@ button.icon:hover { color: var(--text); border-color: var(--line-strong); }
   top: calc(100% + 6px);
   left: 0; right: 0;
   background: var(--raised);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
   list-style: none;
   margin: 0;
   padding: var(--s1) 0;
   z-index: 14;
   max-height: 44vh;
   overflow: auto;
-  animation: pop var(--m-panel) var(--ease-enter) both;
+  animation: pop var(--m-panel) var(--ease) both;
 }
 .commandbar-results li { padding: 7px 12px; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s2); }
 .commandbar-results li.active { background: var(--accent-soft); }
@@ -356,22 +350,51 @@ kbd {
 .localnav a.on { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); border-radius: var(--rk) var(--rk) 0 0; }
 .localnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* — rail d'etat : ce dont la recherche dispose — */
+/* — rail d'outils : chaque outil est nommé, sa ligne dit ce qu'il fait.
+   C'est la surface de commande visible : pas d'icone sans sens, pas de decor. */
 .rail {
   grid-area: rail;
   border-right: 1px solid var(--line);
-  padding: var(--s5) var(--s4);
+  padding: var(--s4) var(--s3);
   overflow: auto;
   display: grid;
-  /* les sections d'un meme rail s'espace : une zone = une carte = un groupe */
-  gap: var(--s6);
+  gap: var(--s2);
   align-content: start;
-  background: linear-gradient(180deg, var(--panel), var(--bg));
+  background: var(--panel);
 }
-/* la voie d'etat est a 320 : le titre de section y est a 18 px, la carte y garde
-   une colonne de texte lisible (272), pas 254 */
-.rail .section-head h2 { font-size: var(--t-title); }
-.rail .card { padding: var(--s4) var(--s5) var(--s5); }
+.rail-title {
+  margin: 0 0 var(--s1) var(--s2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+  font-weight: 600;
+}
+.tool {
+  display: block;
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--rk);
+}
+.tool:hover { background: var(--raised); border-color: var(--line); }
+.tool[aria-current='true'] { border-color: var(--accent); background: var(--raised); }
+button.tool-name {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  min-height: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: var(--text);
+}
+button.tool-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.tool-name:disabled { opacity: .45; cursor: not-allowed; }
+.tool[aria-current='true'] .tool-name { color: var(--text); }
+.tool-desc { margin: 2px 0 0; font-size: var(--t-sm); color: var(--muted); line-height: 1.4; }
+.rail-foot { display: grid; gap: var(--s2); margin-top: var(--s4); padding: 0 var(--s1); }
+.rail-foot button { width: 100%; text-align: left; }
 
 /* — surface de travail : la tache, dans l'ordre du travail — */
 .surface {
@@ -393,7 +416,9 @@ kbd {
   margin: 0;
 }
 .eyebrow {
-  font-size: var(--t-num);
+  /* Coconat ne descend pas sous 15 px : l'etiquette de section reste a 15 px */
+  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.9375rem;
   color: var(--muted);
   font-weight: 500;
   margin: 0;
@@ -483,7 +508,7 @@ textarea { resize: vertical; line-height: var(--lead); }
 .guide li span { font-size: var(--t-body); }
 .guide button { margin-top: var(--s3); }
 
-/* — cartes — */
+/* — cartes : un filet, pas d'ombre — */
 .card {
   /* la carte declare sa largeur : les regles de lisibility repondent a la largeur de la
      colonne, pas a celle de la fenetre */
@@ -492,10 +517,23 @@ textarea { resize: vertical; line-height: var(--lead); }
   border: 1px solid var(--line);
   border-radius: var(--rc);
   padding: var(--s5) var(--s6) var(--s6);
-  box-shadow: var(--shade);
-  background-image: linear-gradient(var(--panel), var(--panel)), linear-gradient(var(--line-strong), var(--line-strong));
-  background-clip: padding-box, border-box;
-  background-origin: border-box;
+}
+
+/* — le poste de travail : compteurs mesurés, pas de badges decoratifs — */
+.desk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin: var(--s2) 0 0;
+  padding: 0;
+}
+.desk > div { display: grid; gap: 0; }
+.desk dt { font-size: var(--t-sm); color: var(--muted); }
+.desk dd { margin: 0; font-size: var(--t-body); color: var(--text); font-variant-numeric: tabular-nums; }
+.desk dd .num {
+  font-family: 'Coconat', 'Segoe UI', system-ui, sans-serif;
+  font-size: var(--t-title);
+  font-weight: 700;
 }
 
 /* — resultats : la lecture est le travail principal, la note se lit en premier — */
@@ -523,9 +561,10 @@ textarea { resize: vertical; line-height: var(--lead); }
 .result .note { color: var(--warn); font-size: var(--t-sm); margin: var(--s1) 0 0; max-width: var(--measure); }
 .score-col { display: grid; gap: var(--s1); align-content: start; }
 .score { font-size: var(--t-score); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.score i { font-style: normal; font-size: var(--t-sm); color: var(--muted); }
+/* la note reste en Coconat ; le denominateur passe a la face systeme, lisible a 14 px */
+.score i { font-style: normal; font-size: var(--t-sm); color: var(--muted); font-family: 'Segoe UI', system-ui, sans-serif; }
 .score-bar { display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.score-bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); animation: grow var(--m-slide) var(--ease) both; }
+.score-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); animation: grow var(--m-slide) var(--ease) both; }
 
 /* l'accord vit sur la ligne qu'il change : l'action ne quitte pas la carte */
 /* l'accord vit sur la ligne qu'il change : il se separe par un filet, pas par une
@@ -564,7 +603,6 @@ textarea { resize: vertical; line-height: var(--lead); }
 .state h3 { margin: 0; font-size: var(--t-title); font-weight: 600; }
 .state p { margin: var(--s1) 0 var(--s2); color: var(--muted); max-width: var(--measure); }
 .state p:last-of-type { margin-bottom: var(--s2); }
-.state svg { width: 34px; height: 34px; color: var(--accent); opacity: .7; margin-bottom: var(--s1); }
 
 .journal { margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--t-sm); }
 .journal li { padding: 2px 0; color: var(--muted); max-width: var(--measure); }
@@ -597,7 +635,7 @@ section.card { scroll-margin-top: 64px; }
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: var(--t-xs);
+  font-size: var(--t-sm);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -610,7 +648,7 @@ section.card { scroll-margin-top: 64px; }
 .run-line .counts { display: flex; gap: var(--s3); flex-wrap: wrap; color: var(--muted); font-size: var(--t-sm); }
 .run-line .counts b { color: var(--text); font-weight: 600; }
 .run-line .best { font-size: var(--t-title); font-weight: 600; text-align: right; }
-.run-line .best i { font-style: normal; font-size: var(--t-sm); color: var(--faint); }
+.run-line .best i { font-style: normal; font-size: var(--t-sm); color: var(--faint); font-family: 'Segoe UI', system-ui, sans-serif; }
 .run-line .row-actions { display: grid; gap: var(--s1); margin-top: 0; }
 .run-line .row-actions button { width: 100%; }
 
@@ -640,7 +678,7 @@ section.card { scroll-margin-top: 64px; }
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: var(--s3);
   overflow: hidden;
-  animation: slide var(--m-panel) var(--ease-travel) both;
+  animation: slide var(--m-panel) var(--ease) both;
 }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 .panel h2 { font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.02em; margin: 0; }
@@ -703,12 +741,17 @@ section.card { scroll-margin-top: 64px; }
 /* les regles de page etroite viennent en dernier : elles repondent aux regles de
  * base, pas l'inverse (une regle egale ecrite plus tot est ecrasee) */
 @media (max-width: 1100px) {
-  /* la fenetre etroite devient une page qui defile : pas de negociation de colonnes */
+  /* la fenetre etroite devient une page qui defile : pas de negociation de colonnes.
+     Le rail d'outils devient une barre d'outils horizontale, les memes libelles. */
   .app { display: block; height: auto; }
   .rail, .surface { overflow: visible; }
-  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s4) var(--s5); }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: var(--s3) var(--s5); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: stretch; }
+  .rail-title { grid-column: 1 / -1; margin-left: 0; }
+  .rail-foot { grid-column: 1 / -1; display: flex; margin-top: var(--s2); }
+  .rail-foot button { width: auto; }
   .surface { padding: var(--s4) var(--s5) var(--s6); }
   .masthead { padding: var(--s3) var(--s5) var(--s2); }
+  .desk { gap: var(--s2) var(--s4); }
 }
 @media (max-width: 900px) {
   /* l'en-tete du telephone : ligne d'identite, champ de commande pleine largeur,

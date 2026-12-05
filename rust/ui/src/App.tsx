@@ -60,8 +60,10 @@ const PRESETS = [
   { label: 'Berlin', country: 'Allemagne', region: 'Berlin' },
 ];
 
-// la nav locale de la recherche : quatre destinations, pas plus
+// les destinations du poste, dans l'ordre du flux : CV → sources → recherche → résultats → candidatures
 const SECTIONS = [
+  { id: 'cv', label: 'CV' },
+  { id: 'sources', label: 'Sources' },
   { id: 'search', label: 'Recherche' },
   { id: 'results', label: 'Résultats' },
   { id: 'applications', label: 'Candidatures' },
@@ -91,20 +93,6 @@ function useTrap(ref: RefObject<HTMLElement | null>, active: boolean) {
     node?.addEventListener('keydown', onKey);
     return () => { node?.removeEventListener('keydown', onKey); prev?.focus(); };
   }, [active, ref]);
-}
-
-function Mark({ kind }: { kind: 'cv' | 'source' | 'track' }) {
-  // l'absence se dessine dans la même teinte que le reste de l'interface
-  const paths = {
-    cv: 'M8 3h10l6 6v12H8z M18 9h-6 M11 15l10-8',
-    source: 'M6 8h20 M6 14h14 M6 20h8',
-    track: 'M7 6h18 M7 12h12 M7 18h6 M21 18l3 3 3-3',
-  };
-  return (
-    <svg viewBox="0 0 28 28" aria-hidden role="presentation">
-      <path d={paths[kind]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 type Action = { id: string; label: string; hint?: string; run: () => void };
@@ -330,6 +318,20 @@ export default function App() {
 
   const filtered = actions.filter((a) => a.label.toLowerCase().includes(paletteQuery.toLowerCase()));
 
+  // le rail d'outils : chaque outil nomme une action et une ligne dit où il mène
+  const scoredCount = run?.results.length ?? (history.length > 0 ? history[history.length - 1].results.length : 0);
+  const activeProviderLabel = providers.find((p) => p.id === activeId)?.label;
+  const tools = [
+    { id: 'search', name: 'Recherche', desc: 'Décrire le poste et noter les offres du projet.', on: activeSection === 'search', disabled: false, why: '', run: () => focus('search') },
+    { id: 'campaign', name: 'Campagne', desc: 'Lancer la campagne : sources lues, offres notées, envois selon le mode choisi.', on: false, disabled: false, why: '', run: () => void runSearch() },
+    { id: 'sources', name: 'Sources', desc: 'Brancher les flux et fichiers d’où les offres sont lues.', on: activeSection === 'sources', disabled: false, why: '', run: () => focus('sources') },
+    { id: 'cv', name: 'CV', desc: 'Le document avec lequel chaque offre est notée.', on: activeSection === 'cv', disabled: false, why: '', run: () => focus('cv') },
+    { id: 'applications', name: 'Candidatures', desc: 'Suivre l’état de chaque envoi et les relances dues.', on: activeSection === 'applications', disabled: false, why: '', run: () => focus('applications') },
+    { id: 'copilot', name: 'Copilot', desc: 'Poser une question sur le CV et la recherche en cours.', on: false, disabled: false, why: '', run: () => setCopilotOpen(true) },
+    { id: 'export', name: 'Export', desc: 'Écrire la dernière campagne en tableau CSV.', on: false, disabled: !(run !== null && run.results.length > 0), why: 'Aucune campagne à exporter : lancez une recherche, le CSV s’écrira ici.', run: () => { if (run) void exportTable('results', `notes-${run.id}.csv`, run.id); } },
+    { id: 'settings', name: 'Réglages', desc: 'L’adresse d’envoi, le fournisseur IA, l’affichage.', on: false, disabled: false, why: '', run: () => setSettingsOpen(true) },
+  ];
+
   // la preuve d'une campagne : un tableau CSV écrit où vous le choisissez
   async function exportTable(kind: 'results' | 'history' | 'applications', name: string, runId?: string) {
     const path = await api.pickSavePath(name);
@@ -511,11 +513,35 @@ export default function App() {
             <button className="ghost" onClick={toggleTheme}>Thème {theme === 'light' ? 'sombre' : 'clair'} <kbd>Ctrl+Shift+T</kbd></button>
           </nav>
         </div>
-        {/* qui travaille, dans quelle zone : la position se voit sans chercher */}
-        <p className="who wrap">
-          {cv ? `${cv.contact.name ?? 'CV sans nom détecté'} · ${cv.title ?? 'intitulé non détecté'} · niveau ${cv.seniority}` : 'aucun CV dans ce projet'}
-          {' · '}zone : {region || 'sans zone'}
-        </p>
+        {/* le poste de travail : qui envoie, avec quoi, et ce qui a été mesuré */}
+        <div className="wrap">
+          <dl className="desk">
+            <div>
+              <dt>Projet</dt>
+              <dd>GoToWork</dd>
+            </div>
+            <div>
+              <dt>Envois depuis</dt>
+              <dd>{profile?.email ? profile.email : <button className="linklike" onClick={() => setSettingsOpen(true)}>adresse non réglée — la saisir dans les réglages</button>}</dd>
+            </div>
+            <div>
+              <dt>Fournisseur IA</dt>
+              <dd>{health?.reachable ? `${activeProviderLabel ?? 'IA active'} · ${aiModel ?? 'modèle non lu'}` : <button className="linklike" onClick={() => setSettingsOpen(true)}>aucun fournisseur joignable — ouvrir les réglages</button>}</dd>
+            </div>
+            <div>
+              <dt>Offres notées</dt>
+              <dd><span className="num">{scoredCount}</span></dd>
+            </div>
+            <div>
+              <dt>Candidatures envoyées</dt>
+              <dd><span className="num">{applications.length}</span></dd>
+            </div>
+            <div>
+              <dt>Recherches lancées</dt>
+              <dd><span className="num">{history.length}</span></dd>
+            </div>
+          </dl>
+        </div>
       </header>
 
       {/* le menu de la fenetre etroite : les destinations, la position, les reglages.
@@ -531,6 +557,8 @@ export default function App() {
             <div className="panel-body">
               <p className="identity">{cv ? cv.contact.name ?? 'CV sans nom détecté' : 'aucun CV'} </p>
               <p className="identity-sub">{cv ? cv.title ?? 'intitulé non détecté' : 'chargez-le depuis le menu des réglages'} · zone : {region || 'sans zone'}</p>
+              <button className="nav-item" onClick={() => { setNavOpen(false); focus('cv'); }}>Votre CV</button>
+              <button className="nav-item" onClick={() => { setNavOpen(false); focus('sources'); }}>Sources d’offres</button>
               <button className="nav-item" onClick={() => { setNavOpen(false); focus('search'); }}>Recherche</button>
               {run ? (
                 <button className="nav-item" onClick={() => focus('results')}>Résultats de cette recherche</button>
@@ -552,7 +580,50 @@ export default function App() {
         </>
       )}
 
-      <nav className="rail">
+      {/* le rail d'outils : chaque outil est nommé et dit ce qu'il fait, dans l'ordre du flux */}
+      <nav className="rail" aria-label="Outils">
+        <p className="rail-title">Outils</p>
+        {tools.map((t) => (
+          /* la description vit à côté du bouton, pas dans : la hauteur du bouton
+             suit son texte, celle de la description suit la sienne */
+          <div className="tool" key={t.id} aria-current={t.on ? 'true' : undefined}>
+            <button className="tool-name" onClick={t.run} disabled={t.disabled} title={t.why || undefined}>
+              {t.name}
+            </button>
+            <p className="tool-desc">{t.desc}</p>
+          </div>
+        ))}
+        <div className="rail-foot">
+          <button className="ghost small" onClick={toggleTheme}>Thème {theme === 'light' ? 'sombre' : 'clair'}</button>
+          <button className="ghost small" onClick={() => setDensity(density === 'airy' ? 'compact' : 'airy')}>Affichage {density === 'airy' ? 'resserré' : 'aéré'}</button>
+        </div>
+      </nav>
+
+      <main className="surface" id="top">
+        <nav className="localnav" aria-label="Sections du poste de travail">
+          {SECTIONS.map((s) => (
+            <a key={s.id} href={`#${s.id}`} aria-current={activeSection === s.id ? 'true' : undefined} className={activeSection === s.id ? 'on' : ''}>
+              {s.label}
+            </a>
+          ))}
+        </nav>
+
+        {/* la premiere fois se dit en une carte, sans se superposer a rien */}
+        {missing.length > 0 && !guideHidden && (
+          <section className="card guide">
+            <SectionHead tag="Démarrer" title={`Il manque ${missing.length} élément(s) avant la première recherche`} />
+            <ol className="guide-list">
+              {missing.map((m) => (
+                <li key={m.id}>
+                  <span>{m.label}</span>
+                  <button className="linklike" onClick={() => { focus(m.target); if (m.id === 'cv') void pickCv(); }}>{m.cta}</button>
+                </li>
+              ))}
+            </ol>
+            <button className="small ghost" onClick={() => setGuideHidden(true)}>Cacher ce guide</button>
+          </section>
+        )}
+
         <section className="card" id="cv">
           <SectionHead
             tag="CV"
@@ -563,7 +634,7 @@ export default function App() {
             {cv ? (
               <>
                 <p className="identity">{cv.contact.name ?? 'CV sans nom détecté'}</p>
-                <p className="identity-sub">{cv.title ?? 'Intitulé non détecté'}</p>
+                <p className="identity-sub">{cv.title ?? 'Intitulé non détecté'} · niveau {cv.seniority} · zone : {region || 'sans zone'}</p>
                 <div className="chips">
                   <span className="chip">{cv.seniority}</span>
                   <span className="chip">{cv.estimatedYearsOfExperience} ans estimés</span>
@@ -584,7 +655,6 @@ export default function App() {
               </>
             ) : (
               <div className="state">
-                <Mark kind="cv" />
                 <h3>Pas de CV dans ce projet</h3>
                 <p>Le CV reste sur votre machine. Il n’est envoyé à l’IA que si vous demandez une relecture.</p>
                 <button className="primary" onClick={() => void pickCv()}>Choisir un fichier (.pdf, .docx, .txt, .md)</button>
@@ -630,7 +700,7 @@ export default function App() {
             <div className="field">
               <label htmlFor="source-url">{newSource.kind === 'local-file' ? 'Chemin du fichier' : newSource.kind === 'linkedin' ? 'Zone, comme LinkedIn l’écrit' : 'URL'}</label>
               <input id="source-url" value={newSource.url} onChange={(e) => setNewSource({ ...newSource, url: e.target.value })}
-                placeholder={newSource.kind === 'local-file' ? 'D:/tmp/gtw/offres.json' : newSource.kind === 'linkedin' ? 'Paris, France' : 'https://…'} />
+                placeholder={newSource.kind === 'local-file' ? 'Chemin écrit par scripts/scrape_offres.py' : newSource.kind === 'linkedin' ? 'La zone, telle que LinkedIn l’écrit' : 'Adresse du flux, en https'} />
               {newSource.kind === 'local-file' && (
                 <button className="small ghost" onClick={async () => { const p = await api.pickJsonFile(); if (p) setNewSource({ ...newSource, url: p }); }}>Choisir le fichier</button>
               )}
@@ -651,39 +721,12 @@ export default function App() {
             </div>
             {sources.length === 0 && (
               <div className="state">
-                <Mark kind="source" />
                 <h3>Aucune source d’offres</h3>
                 <p>Coller des offres dans la zone de recherche suffit pour une campagne. Une source reste entre les campagnes.</p>
               </div>
             )}
           </div>
         </section>
-      </nav>
-
-      <main className="surface" id="top">
-        <nav className="localnav" aria-label="Sections de la recherche">
-          {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} aria-current={activeSection === s.id ? 'true' : undefined} className={activeSection === s.id ? 'on' : ''}>
-              {s.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* la premiere fois se dit en une carte, sans se superposer a rien */}
-        {missing.length > 0 && !guideHidden && (
-          <section className="card guide">
-            <SectionHead tag="Démarrer" title={`Il manque ${missing.length} élément(s) avant la première recherche`} />
-            <ol className="guide-list">
-              {missing.map((m) => (
-                <li key={m.id}>
-                  <span>{m.label}</span>
-                  <button className="linklike" onClick={() => { focus(m.target); if (m.id === 'cv') void pickCv(); }}>{m.cta}</button>
-                </li>
-              ))}
-            </ol>
-            <button className="small ghost" onClick={() => setGuideHidden(true)}>Cacher ce guide</button>
-          </section>
-        )}
 
         <section className="card" id="search">
           <SectionHead tag="Recherche" title="Lancer une recherche" />
@@ -882,7 +925,6 @@ export default function App() {
           <div className="wrap">
             {applications.length === 0 ? (
               <div className="state">
-                <Mark kind="track" />
                 <h3>Aucune candidature</h3>
                 <p>Elles apparaîtront ici, avec le lien de l’offre. En mode « envoi après votre accord », elles n’apparaissent qu’après votre accord.</p>
               </div>
