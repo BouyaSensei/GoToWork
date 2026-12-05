@@ -217,3 +217,5 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [ ] Compléter les formulaires multi-écrans (réponses aux champs de chaque page).
 - [x] Les compétences manquantes les plus demandées et les candidatures à relancer se lisent dans le projet, sans rien envoyer ni décider (passe 11, 2026-12-04).
 - [x] Une région est lue comme une zone : les communes voisines ne sont plus rejetées, les accents ne changent rien (passe 11, 2026-12-04).
+- [x] Le rail d'outils nomme chaque outil et dit ce qu'il fait ; la collision de texte est corrigée et vérifiée à l'écran (passe 12, 2026-12-05).
+- [x] Un moteur sans fenêtre porte la session par cookies et la campagne court sans fenêtre ; mesure : 0 envoi sur 23 cibles, 20 externes, 3 multi-étapes, récolte bloquée (passe 12, 2026-12-05).
