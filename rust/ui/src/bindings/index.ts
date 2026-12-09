@@ -32,3 +32,4 @@ export type { SearchMode } from './SearchMode';
 export type { SearchRun } from './SearchRun';
 export type { SeniorityBand } from './SeniorityBand';
 export type { UserProfile } from './UserProfile';
+export type { ApplyFilters } from './ApplyFilters';

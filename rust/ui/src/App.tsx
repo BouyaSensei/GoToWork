@@ -165,6 +165,10 @@ export default function App() {
   const [mode, setMode] = useState<SearchMode>('hybrid');
   const [country, setCountry] = useState('France');
   const [region, setRegion] = useState('Paris');
+  // couche de filtrage des offres : télétravail/hybride, sans titre senior, salaire minimum
+  const [remoteOrHybrid, setRemoteOrHybrid] = useState(true);
+  const [noSeniorTitle, setNoSeniorTitle] = useState(true);
+  const [minSalaryK, setMinSalaryK] = useState('');
   const [manualBlob, setManualBlob] = useState('');
   const [sort, setSort] = useState<'score' | 'title' | 'company'>('score');
   const [shown, setShown] = useState(PAGE);
@@ -383,6 +387,11 @@ export default function App() {
         manualBlob: manualBlob.trim() ? manualBlob : undefined,
         cv,
         location: { country: country.trim() || undefined, region: region.trim() || undefined },
+        filters: {
+          remoteOrHybrid,
+          noSeniorTitle,
+          minSalaryK: minSalaryK.trim() ? Number(minSalaryK) : null,
+        },
       });
       setRun(result);
       setBusy(null);
@@ -765,6 +774,18 @@ export default function App() {
                 {PRESETS.map((p) => (
                   <button key={p.label} className="chip" data-on={p.region === region ? 'yes' : 'no'} onClick={() => { setCountry(p.country); setRegion(p.region); }}>{p.label}</button>
                 ))}
+              </div>
+            </div>
+            <div className="field">
+              <span className="label">Critères de candidature</span>
+              <p className="hint">Ces critères écartent les offres avant la notation — une offre écartée n'est jamais proposée à postuler.</p>
+              <div className="chips" role="group" aria-label="Critères de candidature">
+                <button className="chip" aria-pressed={remoteOrHybrid} data-on={remoteOrHybrid ? 'yes' : 'no'} onClick={() => setRemoteOrHybrid(!remoteOrHybrid)}>Télétravail ou hybride</button>
+                <button className="chip" aria-pressed={noSeniorTitle} data-on={noSeniorTitle ? 'yes' : 'no'} onClick={() => setNoSeniorTitle(!noSeniorTitle)}>Sans titre senior</button>
+              </div>
+              <div className="field">
+                <label htmlFor="salary">Salaire minimum annoncé (K€ par an, vide = indifférent)</label>
+                <input id="salary" value={minSalaryK} onChange={(e) => setMinSalaryK(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="34" />
               </div>
             </div>
             <div className="field">

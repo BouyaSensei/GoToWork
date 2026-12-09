@@ -34,6 +34,10 @@ pub struct SearchRunReq {
     pub cv: Option<ParsedCV>,
     #[serde(default)]
     pub location: Option<LocationFilter>,
+    /// Couche de filtrage des offres (télétravail/hybride, sans senior, salaire) :
+    /// absente = aucun filtre, la recherche garde son comportement historique.
+    #[serde(default)]
+    pub filters: Option<ApplyFilters>,
 }
 
 #[derive(serde::Deserialize)]
@@ -349,6 +353,17 @@ impl Service {
             let before = jobs.len();
             jobs = filter_jobs(jobs, &loc);
             manager.add_log(LogLevel::Info, &filter_log_line(&loc, jobs.len(), before));
+        }
+
+        // Then the application criteria (remote/hybrid, no senior, salary): an
+        // auto-run must never target a job the user would refuse to read.
+        if let Some(f) = req.filters.as_ref().filter(|f| **f != ApplyFilters::default()) {
+            let before = jobs.len();
+            jobs = gotowork_core::filters::apply_filters(jobs, f);
+            let line = gotowork_core::filters::filters_log_line(f, jobs.len(), before);
+            if !line.is_empty() {
+                manager.add_log(LogLevel::Info, &line);
+            }
         }
 
         *cb.jobs.lock().unwrap() = jobs.clone();

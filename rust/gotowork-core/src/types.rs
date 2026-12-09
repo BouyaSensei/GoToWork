@@ -384,6 +384,25 @@ pub struct LocationFilter {
     pub region: Option<String>,
 }
 
+/// Couche de filtrage des offres avant la notation : mêmes règles que la
+/// campagne LinkedIn (titres senior exclus, télétravail total ou hybride
+/// uniquement). Une valeur absente = pas de filtre sur ce point.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct ApplyFilters {
+    /// Garder uniquement les postes en télétravail total ou hybride.
+    #[serde(default)]
+    pub remote_or_hybrid: bool,
+    /// Écarter les offres dont le titre exige senior/lead/expert.
+    #[serde(default)]
+    pub no_senior_title: bool,
+    /// Salaire annuel minimum en milliers d'euros, si l'offre l'annonce
+    /// (une offre sans salaire annoncé n'est jamais écartée pour cela).
+    #[serde(default)]
+    pub min_salary_k: Option<u32>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "kebab-case")]
 #[ts(export)]

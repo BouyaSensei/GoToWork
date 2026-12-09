@@ -2,7 +2,7 @@
 // Electron version used, so the components read the same way.
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { ChatContext, CvAiOutcome, CvHighlightOutcome, JobSourceConfig, LocationFilter, ParsedCV, ProviderConfig, ProviderHealth, ProviderKind, SearchMode, SearchRun, UserProfile, ChatMessage } from './bindings';
+import type { ChatContext, CvAiOutcome, CvHighlightOutcome, JobSourceConfig, LocationFilter, ParsedCV, ProviderConfig, ProviderHealth, ProviderKind, SearchMode, SearchRun, UserProfile, ChatMessage, ApplyFilters } from './bindings';
 
 export interface SearchRunRequest {
   mode: SearchMode;
@@ -10,6 +10,7 @@ export interface SearchRunRequest {
   manualBlob?: string;
   cv?: ParsedCV;
   location?: LocationFilter;
+  filters?: ApplyFilters;
 }
 
 export interface ChatTurn {

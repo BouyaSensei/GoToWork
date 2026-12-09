@@ -13,6 +13,7 @@
 //! - `store` / `run_manager` / `service` — persistence and the search run.
 
 pub mod explain;
+pub mod filters;
 pub mod hash;
 pub mod json_repair;
 pub mod location;
