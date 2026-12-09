@@ -219,3 +219,12 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Une région est lue comme une zone : les communes voisines ne sont plus rejetées, les accents ne changent rien (passe 11, 2026-12-04).
 - [x] Le rail d'outils nomme chaque outil et dit ce qu'il fait ; la collision de texte est corrigée et vérifiée à l'écran (passe 12, 2026-12-05).
 - [x] Un moteur sans fenêtre porte la session par cookies et la campagne court sans fenêtre ; mesure : 0 envoi sur 23 cibles, 20 externes, 3 multi-étapes, récolte bloquée (passe 12, 2026-12-05).
+
+## Passe 13 — Couche de critères de candidature et bots WTTJ/Indeed (2026-12-09)
+
+- [x] La couche de filtres vit dans le cœur (`filters.rs`) : télétravail/hybride, sans titre senior, salaire minimum — mesurée par 5 tests, 189/189 au vert, clippy sans avertissement.
+- [x] `SearchRunReq` porte `filters` et l'interface offre deux bascules et un champ salaire ; `tsc --noEmit` propre.
+- [x] Bot Welcome to the Jungle : index Algolia public (clé côté client, 621 offres fulltime/punctual), session déjà connectée dans le profil, filtres partagés — mesure : 298 offres analysées, 64 à postuler, 2 hors France écartées.
+- [x] Bot Indeed : challenge Cloudflare Turnstile résolu par clic souris réel, cartes lues puis page offre ouverte — mesure : 54 offres analysées, 1 à postuler, 19 hors easy-apply écartées.
+- [x] Rapport markdown unifié : un tableau, une colonne Site ; LinkedIn + WTTJ + Indeed dans `rapport.md`.
+- [ ] Envoi réel sur WTTJ et Indeed : formulaire à cartographier avant le premier envoi.
