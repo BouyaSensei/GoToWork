@@ -228,3 +228,12 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Bot Indeed : challenge Cloudflare Turnstile résolu par clic souris réel, cartes lues puis page offre ouverte — mesure : 54 offres analysées, 1 à postuler, 19 hors easy-apply écartées.
 - [x] Rapport markdown unifié : un tableau, une colonne Site ; LinkedIn + WTTJ + Indeed dans `rapport.md`.
 - [ ] Envoi réel sur WTTJ et Indeed : formulaire à cartographier avant le premier envoi.
+
+## Passe 14 — Premiers envois réels sur WTTJ, pool LinkedIn épuisé (2026-12-10)
+
+- [x] Formulaire natif WTTJ cartographié (`/apply`) : prénom/nom/email/téléphone préremplis, CV du profil (`input[name=resume]`), questions en combobox custom (downshift), case de consentement à cocher.
+- [x] 17 candidatures WTTJ envoyées et vérifiées une à une dans le tracker (`/fr/me/application-tracker`, « Candidature reçue ») — Theodo GovTech, Theodo FinTech, CYBERWATCH, Koncrete, eXalt, Datatorii, HOVER, AdvanThink, BOTdesign, Quantilia, TCS, Asphalte, INOCO, Nextories…
+- [x] Sonde ATS des 64 offres : 16 natives, 13 Greenhouse, 3 Lever, 1 Workday, 29 à identifier — les ATS externes restent à cartographier.
+- [x] LinkedIn : nouveau scan 18 requêtes fraîches → 0 offre éligible (pool épuisé pour ces mots-clés), quota du jour intact.
+- [x] `li_scan_nouveau.py` écrit de façon atomique (fichier temporaire puis remplace) après qu'un scan a tronqué `campagne-v2.csv` ; les 4 envois LinkedIn sont reconstruits à la main.
+- [ ] Cartographier les formulaires Greenhouse / Lever / Workday pour élargir les envois.
