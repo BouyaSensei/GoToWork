@@ -237,3 +237,13 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] LinkedIn : nouveau scan 18 requêtes fraîches → 0 offre éligible (pool épuisé pour ces mots-clés), quota du jour intact.
 - [x] `li_scan_nouveau.py` écrit de façon atomique (fichier temporaire puis remplace) après qu'un scan a tronqué `campagne-v2.csv` ; les 4 envois LinkedIn sont reconstruits à la main.
 - [ ] Cartographier les formulaires Greenhouse / Lever / Workday pour élargir les envois.
+
+## Passe 15 — Envois Greenhouse réels et garde-fous ATS par page offre (2026-12-11)
+
+- [x] Formulaire Greenhouse cartographié et automatisé (`greenhouse_apply.py`) : champs standards, combobox react-select (clic → lecture des options réelles → clic sur l'option), upload CV, captcha算术 résolu par calcul, code de vérification e-mail géré par fichier `code.txt`.
+- [x] 2 envois Greenhouse réels confirmés par la page de confirmation elle-même : Blockchain.com (Front-End React, Paris — « Your Application Has Been Submitted ») et BeyondTrust (Front-End UX/UI, télétravail — « Thank you for applying »). Total WTTJ : 19 envois.
+- [x] Garde-fou par page ATS : titre relu sur la page de candidature, zone géographique (pays/ville US et DOM hors Paris), questions citizenship/clearance US → rejet. Mesure : 7 offres écartées après cartographie (GitLab, Qualio/Irlande, Reddit, Komodo, Vivid Seats/Chicago, Elastic/Espagne, Blockstream/US) — les titres WTTJ annonçaient « CDI Paris / télétravail total » pour des postes US.
+- [x] Sonde ATS étendue : Greenhouse détecté par `gh_jid` sur domaines propres (Elastic, Roblox), Ashby (5 offres, toutes US/boston/san francisco → écartées), Taleez, choisirleservicepublic.gouv.fr (9 offres Ministère — candidature manuelle France Connect), Phorest, bouton natif sans href.
+- [x] Session WTTJ expirée détectée et restaurée (`wttj_login.py`) ; 2 offres natives repostées puis écartées « offre indisponible » (publiées retirées).
+- [x] Indeed laissé en état « préparé » conformément à la consigne ; aucun envoi Indeed.
+- [ ] Cartographier Lever / Taleez / Phorest pour élargir les envois ; sonder les 124 offres du scan 2026-12-09.
