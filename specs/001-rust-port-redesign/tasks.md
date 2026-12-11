@@ -247,3 +247,12 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Session WTTJ expirée détectée et restaurée (`wttj_login.py`) ; 2 offres natives repostées puis écartées « offre indisponible » (publiées retirées).
 - [x] Indeed laissé en état « préparé » conformément à la consigne ; aucun envoi Indeed.
 - [ ] Cartographier Lever / Taleez / Phorest pour élargir les envois ; sonder les 124 offres du scan 2026-12-09.
+
+## Passe 16 — Multi-ATS : Beeetween envoyé, cartographie complète du pool WTTJ (2026-12-11)
+
+- [x] Beeetween (OREVE, Node/TS/React) cartographié et envoyé : dialogue « Postuler à cette offre », champs par libellé, CV en input caché, toast « Candidature envoyée » vérifié — 20 envois WTTJ au total.
+- [x] Cartographie ATS du pool complet (sonde étendue `gh_jid`, Ashby, Taleez, choisirleservicepublic, Phorest, bouton natif) : 42 Greenhouse, 28 Ashby, 9 public-gouv, 6 Lever, reste Taleez/Workday/Teamtailor/Phorest.
+- [x] Garde-fous multi-couches validés en conditions réelles : titre WTTJ relu avant ouverture, titre ATS relu, zone géographique sur page offre, questions citizenship/clearance US — mesure : 7 offres US/IE/ES/CA écartées dont Elastic « CDI Télétravail » (poste Espagne), Blockstream « télétravail total » (poste United States), Qualio (Irlande).
+- [x] Nettoyage du pool : 40 lignes stage/senior/lead/manager marquées écartées, 57 lignes sans titre écartées, doublons Theodo identifiés — pool « à postuler » ramené à 26 dont la plupart exigent un compte (SuccessFactors Atos, France Connect Ministère) ou un clic manuel (Taleez Webnet).
+- [x] Rapport unifié regénéré : 534 offres | 24 envoyées (17 natif-WTTJ, 2 Greenhouse, 1 Beeetween, 4 LinkedIn) | 26 à postuler.
+- [ ] Envois manuels possibles : Webnet/Taleez (selects Angular), Atos/SuccessFactors (création de compte), Ministère (France Connect).
