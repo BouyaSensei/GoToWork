@@ -256,3 +256,12 @@ Cinq comportements ont été trouvés en exécutant l'application, pas en lisant
 - [x] Nettoyage du pool : 40 lignes stage/senior/lead/manager marquées écartées, 57 lignes sans titre écartées, doublons Theodo identifiés — pool « à postuler » ramené à 26 dont la plupart exigent un compte (SuccessFactors Atos, France Connect Ministère) ou un clic manuel (Taleez Webnet).
 - [x] Rapport unifié regénéré : 534 offres | 24 envoyées (17 natif-WTTJ, 2 Greenhouse, 1 Beeetween, 4 LinkedIn) | 26 à postuler.
 - [ ] Envois manuels possibles : Webnet/Taleez (selects Angular), Atos/SuccessFactors (création de compte), Ministère (France Connect).
+
+## Passe 17 — Lever + Ashby + Beeetween : 4 envois de plus, preuve réseau (2026-12-12)
+
+- [x] Réscan WTTJ : 326 offres connues, 35 à postuler après filtres ; regex `HORS_FRANCE` corrigée (parenthèse manquante).
+- [x] **Lever cartographié et envoyé** (`lever_apply.py`) : WTTJ → `jobs.lever.co/{societe}/{uuid}` → `a.postings-btn` → formulaire rendu sur la page, champs par attribut `name` (`resume`, `name`, `email`, `phone`, `org`, `urls[...]`), submits et consents gérés (« Please check … » re-détecté et re-clic). Envoi réel : Theodo « Software Engineer Fullstack - Secteur Public - CDI Paris » — capture `lever-envoi-Secteur-Public.png`, statut « already submitted » relu.
+- [x] **Ashby complété** (`ashby_apply.py`) : groupes radio sans `<label>` (heuristique de remontée de parents), selects et réponses texte étendues (prétention salariale 45 000 EUR). Envoi réel : lemlist « Fullstack Developer – Taplio & TweetHunter », panneau SUCCESS relu sur la capture.
+- [x] **Beeetween débloqué pour ISAGRI ×2** (`ats_fr_apply.py`) : le dialogue exige une case consentement — sans elle le bouton « Postuler » reste `disabled` (corrigé en cochant toute case visible non cochée). Beeetween répond **HTTP 204 sans contenu** : plus de toast possible, la preuve devient la réponse réseau `POST /api/jobs/application -> 204`, intégrée au script comme critère de confirmation. Le bouton d'envoi du dialogue est un `<a>` (sélecteurs élargis).
+- [x] Garde-fous : Drivetrain (San Francisco), Affirm ×2 (Canada), Ketryx (Boston), Substack/Benchling (San Francisco), Quora (Canada), Lilt (exigences US) écartés sans envoi ; doublon Theodo GovTech écarté.
+- [x] Rapport unifié regénéré : **562 offres | 28 envoyées | 19 à postuler** (28 = 17 natif-WTTJ, 2 Greenhouse, 3 Beeetween, 1 Lever, 1 Ashby, 4 LinkedIn). Les 19 restants sont des envois manuels (France Connect ×9, SuccessFactors, Taleez) ou hors zone/hors profil.
